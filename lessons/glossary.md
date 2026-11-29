@@ -29,9 +29,9 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | link | join object files + the standard library into an executable | 01 |
 | executable | a program you can run | 01 |
 | standard library | ready-made code that ships with every C++ compiler | 01 |
-| namespace | a named group of names (`std`) | 01 |
+| namespace | a named group of names (`std`, short for *standard*) | 01 |
 | `::` | "look inside": `std::cout` = the `cout` inside `std` | 01 |
-| stream | a flow of characters (`std::cin` in, `std::cout` out) | 01 |
+| stream | a flow of characters (`std::cin` in, `std::cout` out; *c*in/*c*out = *character* input/output) | 01 |
 | EOF | End Of File: there's no more input (Ctrl-D) | 01 |
 | flush | push waiting output to the screen now | 01 |
 | literal | a value written directly in code (`"text"`, `'a'`, `42`) | 01 |
@@ -39,31 +39,31 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | function | a named block of code you can call | 02 |
 | parameter | an input of a function | 02 |
 | return type | what a function gives back (`void` = nothing) | 02 |
-| `enum class` | a type with a fixed list of named values | 02 |
+| `enum class` | a type with a fixed list of named values (*enum* = *enumeration*, a numbered list) | 02 |
 | `switch` | picks one branch based on a value | 02 |
-| `struct` | groups related values (members) into one type | 03 |
+| `struct` | groups related values (members) into one type (short for *structure*) | 03 |
 | member | a value inside a struct, reached with `.` | 03 |
-| `std::optional` | holds a value or nothing (`std::nullopt`) | 03 |
-| fixed-width integer | a whole-number type with an exact size (`std::uint32_t`) | 04 |
+| `std::optional` | holds a value or nothing (`std::nullopt` = *null optional*, the empty one) | 03 |
+| fixed-width integer | a whole-number type with an exact size. `std::uint32_t` = *unsigned integer, 32 bits, type* | 04 |
 | signed / unsigned | can be negative / 0 and up only | 04 |
 | bit / byte | one binary digit / 8 bits | 04 |
-| string stream | `std::istringstream`: reads from text like `std::cin` reads from the keyboard | 04 |
+| string stream | `std::istringstream` (*input string stream*): reads from text like `std::cin` reads from the keyboard | 04 |
 | attribute | a note to the compiler in `[[ ]]` | 04 |
-| `[[nodiscard]]` | "don't ignore this function's result" | 04 |
-| `constexpr` | a constant fixed while compiling, which can never change | 04 |
-| `std::size_t` | the standard library's type for sizes and counts, never negative | 04 |
-| `std::numeric_limits` | gives a number type's limits, e.g. its largest value | 04 |
+| `[[nodiscard]]` | *no discard*: "don't throw away this function's result" | 04 |
+| `constexpr` | *constant expression*: a value fixed while compiling, which can never change | 04 |
+| `std::size_t` | *size type*: the standard library's type for sizes and counts, never negative | 04 |
+| `std::numeric_limits` | *numeric limits*: a number type's limits, e.g. its largest value with `::max()` | 04 |
 | macro | an old C text replacement done before compiling, with no type (`UINT32_MAX`) | 04 |
-| `static_cast` | an explicit, visible conversion from one type to another | 04 |
+| `static_cast` | an explicit, visible conversion. *Cast* = convert a value to another type; *static* = checked while compiling, not while running | 04 |
 | early return | leaving a function as soon as a check fails | 04 |
-| `std::vector` | a list that grows | 05 |
+| `std::vector` | a list that grows (named after the math term for an ordered list of numbers) | 05 |
 | address | the number of a spot in memory | 05 |
 | reference | `T&`: another name for an existing variable | 05 |
 | `const` reference | `const T&`: read-only access to the caller's variable, no copy | 05 |
 | range-based `for` | runs once for every element of a list | 05 |
 | declaration | "this exists": a name and type, no body | 06 |
 | definition | the actual body | 06 |
-| header / source | `.hpp` with declarations and types / `.cpp` with definitions | 06 |
+| header / source | `.hpp` (*header plus plus*) with declarations and types / `.cpp` (*C plus plus*) with definitions | 06 |
 | include guard | `#ifndef`/`#define`/`#endif` that makes a header count only once | 06 |
 | library | compiled code that programs can use | 06 |
 | unnamed namespace | `namespace { … }`: its contents are visible only in that one source file | 06 |
