@@ -158,7 +158,7 @@ if (input >> name >> age) {
 | ⚠️ reading `-1` into an **unsigned** type does **not** fail | it silently gives `4294967295`. Read numbers into a **signed** type first, check the range, then store them |
 
 ### Do
-**Fixed:** prepare reads the line word by word and runs these checks **in exactly this order**. The first check that fails decides the outcome:
+**Fixed:** prepare reads the line word by word and runs these checks. The first check that fails decides the outcome. Only one part of the order is fixed: **checks 1–5 (is the line well-formed?) come before checks 6–8 (are the values allowed?).** The order *within* 6–8 is left to you:
 
 | # | Check | If it fails, the outcome is |
 |---|---|---|
@@ -172,11 +172,11 @@ if (input >> name >> age) {
 | 8 | username ≤ 32 characters and email ≤ 255 characters | string too long |
 | 9 | (all passed) the id goes into the row | **success**, with the insert statement |
 
-*Why the syntax checks (4–5) come before the value checks (6–8):* a badly formed line should get "syntax error", not a complaint about one of its values.
+*Why the syntax checks (4–5) come before the value checks (6–8):* a badly formed line should get "syntax error", not a complaint about one of its values. That's the only ordering rule: which value check comes first among 6–8 teaches nothing, so any order there is correct.
 
 Execute for an insert prints `This is where we would insert (<id>, <username>, <email>).`
 
-**Left to you:** variable names, how you count characters (`.size()` and `.length()` are the same), and how you split the work into `if`s. Any choice that gives the ✅ outputs below is correct.
+**Left to you:** the order of checks 6–8, variable names, how you count characters (`.size()` and `.length()` are the same), and how you split the work into `if`s. Any choice that gives the ✅ outputs below is correct.
 
 ✅ Exact outputs:
 | Input | Output |
@@ -322,3 +322,5 @@ git diff lesson-03-statements..lesson-04-rows
 - The check order moved from the Clean up into Step 3, where it belongs. The only behavior it decides is lines with two problems, such as `insert -1 a b c` → syntax error.
 - Step 3 and Done when now give exact outputs.
 - `.size()` is no longer required; `.length()` is just as correct.
+
+**Version 2.1 (2026-11-29):** the order of the value checks (6–8) among themselves is now left to you. Only "syntax checks before value checks" is fixed. This only removes a requirement.
