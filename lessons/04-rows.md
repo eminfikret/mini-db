@@ -158,20 +158,32 @@ if (input >> name >> age) {
 | ⚠️ reading `-1` into an **unsigned** type does **not** fail | it silently gives `4294967295`. Read numbers into a **signed** type first, check the range, then store them |
 
 ### Do
-Prepare reads the line word by word:
-| Input | Outcome |
-|---|---|
-| first word is exactly `insert`, followed by id, username, email | success, with the row |
-| first word is exactly `select`, nothing after it | success |
-| any other first word | unrecognized keyword |
-| `insert` with a value missing, an id that isn't a number, or extra words | syntax error |
-| id below 1 | negative id → `ID must be positive.` |
-| id above 4,294,967,295 | syntax error |
-| username over 32 characters, or email over 255 | `String is too long.` |
+**Fixed:** prepare reads the line word by word and runs these checks **in exactly this order**. The first check that fails decides the outcome:
+
+| # | Check | If it fails, the outcome is |
+|---|---|---|
+| 1 | a first word can be read | unrecognized keyword |
+| 2 | if the first word is `select`: nothing follows it | unrecognized keyword. If nothing follows → **success**, with a select statement |
+| 3 | the first word is `insert` | unrecognized keyword |
+| 4 | id, username and email can all be read (the id as a number) | syntax error |
+| 5 | no extra word follows the email | syntax error |
+| 6 | id ≥ 1 | negative id |
+| 7 | id ≤ 4,294,967,295 | syntax error |
+| 8 | username ≤ 32 characters and email ≤ 255 characters | string too long |
+| 9 | (all passed) the id goes into the row | **success**, with the insert statement |
+
+*Why the syntax checks (4–5) come before the value checks (6–8):* a badly formed line should get "syntax error", not a complaint about one of its values.
 
 Execute for an insert prints `This is where we would insert (<id>, <username>, <email>).`
 
-✅ **Notice:** `insertx 1 a b` is now rejected too. The first word is read as a whole word, so `insertx` ≠ `insert`.
+**Left to you:** variable names, how you count characters (`.size()` and `.length()` are the same), and how you split the work into `if`s. Any choice that gives the ✅ outputs below is correct.
+
+✅ Exact outputs:
+| Input | Output |
+|---|---|
+| `insert -1 a b c` | `Syntax error. Could not parse statement.` (two problems: check 5 comes first) |
+| `select x` | `Unrecognized keyword at start of 'select x'.` |
+| `insertx 1 a b` | `Unrecognized keyword at start of 'insertx 1 a b'.` (the first word is read whole, so `insertx` ≠ `insert`) |
 
 <details><summary>Hint 1</summary>The first word you read decides which statement it is.</details>
 <details><summary>Hint 2</summary>After the email, try reading one more word. What should happen if that works?</details>
@@ -240,27 +252,15 @@ int euros = static_cast<int>(price);   // 9: dropping the fraction is intended
 
 *Why `max_id` is `std::int64_t`:* it's compared with the id you read, which is a `std::int64_t`.
 
-**2. Prepare as a flat list of checks,** in exactly this order. Each failed check returns right away:
+**2. Prepare keeps Step 3's check order,** written as a flat list: each failed check sets its outcome and returns right away (rules 6 and 7). No `else` after a `return`, at most 2 levels of nesting, and success is set only at the end of a path where every check passed.
 
-| # | Check | If it fails, return |
-|---|---|---|
-| 1 | a first word can be read | unrecognized keyword |
-| 2 | if the first word is `select`: nothing follows it | unrecognized keyword. If nothing follows → **success**, with a select statement |
-| 3 | the first word is `insert` | unrecognized keyword |
-| 4 | id, username and email can all be read | syntax error |
-| 5 | no extra word follows | syntax error |
-| 6 | id ≥ 1 | negative id |
-| 7 | id ≤ `max_id` | syntax error |
-| 8 | username ≤ `max_username_length` and email ≤ `max_email_length` characters | string too long |
-| 9 | (all passed) store the id in the row with `static_cast<std::uint32_t>` | → **success**, with the insert statement |
+**3. Check 9 stores the id** with `static_cast<std::uint32_t>` (rule 9). Check 7 has already made sure it fits.
 
-*Why syntax checks (4–5) before value checks (6–8):* a badly formed line should get "syntax error", not a complaint about one of its values. So `insert -1 a b c` is a syntax error.
-
-**3. The rules for every return:** the outcome is set right before the `return` that uses it (rule 6). No `else` after a `return`, and at most 2 levels of nesting (rule 7). Use `.size()` for string lengths.
+**Left to you:** variable names and the exact wording of each `if`. Any version that keeps the outputs and rules 1–10 is correct.
 
 <details><summary>Hint</summary>Write each check as "if this is wrong → set the outcome and return". The code after the last check is the success path, with no <code>if</code> around it.</details>
 
-✅ Same output as before the clean-up · zero warnings · `insert -1 a b c` → syntax error · this shows only the two constant lines:
+✅ Same output as before the clean-up · zero warnings · this shows only the two constant lines:
 ```sh
 grep -nE '\b(32|255)\b|UINT32_MAX' src/main.cpp
 ```
@@ -273,9 +273,9 @@ grep -nE '\b(32|255)\b|UINT32_MAX' src/main.cpp
 - [ ] every line of the transcript at the top gives exactly that output
 - [ ] a 32-character username and a 255-character email are accepted; 33 and 256 are rejected
 - [ ] `insert 0 a b` → `ID must be positive.` · `insert 4294967296 a b` → syntax error
-- [ ] `insert 1 a b c` (extra word) → syntax error · `select x` → still rejected
+- [ ] `insert 1 a b c` (extra word) → `Syntax error. Could not parse statement.` · `select x` → `Unrecognized keyword at start of 'select x'.`
 - [ ] ignoring prepare's result fails the build
-- [ ] the clean-up is done: [clean-code rules](clean-code.md) 1–10 hold, and prepare follows the 9-check order
+- [ ] the clean-up is done: [clean-code rules](clean-code.md) 1–10 hold
 
 Testing long strings without counting by hand (`printf 'a%.0s' {1..33}` prints 33 `a`s):
 ```sh
@@ -316,3 +316,9 @@ git diff lesson-03-statements..lesson-04-rows
 - [cppreference: fixed-width integer types](https://en.cppreference.com/w/cpp/types/integer)
 - [cppreference: `std::istringstream`](https://en.cppreference.com/w/cpp/io/basic_istringstream)
 - [cppreference: `[[nodiscard]]`](https://en.cppreference.com/w/cpp/language/attributes/nodiscard)
+
+---
+**Version 2 (2026-11-29), frozen: this lesson won't change again.** What changed from version 1:
+- The check order moved from the Clean up into Step 3, where it belongs. The only behavior it decides is lines with two problems, such as `insert -1 a b c` → syntax error.
+- Step 3 and Done when now give exact outputs.
+- `.size()` is no longer required; `.length()` is just as correct.
