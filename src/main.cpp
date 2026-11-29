@@ -1,10 +1,12 @@
 #include <iostream>
 #include <string>
-#include <optional>
+#include <cstdint>
+#include <sstream>
+#include <limits>
 
 enum class MetaCommandResult { Exit, Unrecognized };
 
-MetaCommandResult do_meta_command(std::string line) {
+[[nodiscard]] MetaCommandResult do_meta_command(std::string line) {
     if (line == ".exit") {
         return MetaCommandResult::Exit;
     }
@@ -14,30 +16,96 @@ MetaCommandResult do_meta_command(std::string line) {
 
 enum class StatementType { Insert, Select };
 
-struct Statement {
-    StatementType type;
+constexpr std::int64_t max_id = std::numeric_limits<std::uint32_t>::max();
+constexpr std::size_t max_username_length = 32;
+constexpr std::size_t max_email_length = 255;
+
+struct Row {
+    std::uint32_t id;
+    std::string username;
+    std::string email;
 };
 
-std::optional<Statement> prepare_statement(std::string line) {
-    Statement statement = {};
+struct Statement {
+    StatementType type;
+    Row row;
+};
 
-    if (line.starts_with("insert")) {
-        statement.type = StatementType::Insert;
-        return statement;
+enum class PrepareOutcome { Success, Unrecognized, SyntaxError, StringTooLong, NegativeId };
+
+struct PrepareResult {
+    PrepareOutcome outcome;
+    Statement statement;
+};
+
+[[nodiscard]] PrepareResult prepare_statement(std::string line) {
+    PrepareResult result = {};
+
+    std::istringstream input{line};
+    std::string type;
+
+    if (!(input >> type)) {
+        result.outcome = PrepareOutcome::Unrecognized;
+        return result;
     }
 
+    if (type == "insert") {
+        result.statement.type = StatementType::Insert;
+
+        std::int64_t id = {};
+        if (!(input >> id >> result.statement.row.username >> result.statement.row.email)) {
+            result.outcome = PrepareOutcome::SyntaxError;
+            return result;
+        }
+
+        std::string other = {};
+        if (input >> other) {
+            result.outcome = PrepareOutcome::SyntaxError;
+            return result;
+        }
+
+        if (id <= 0) {
+            result.outcome = PrepareOutcome::NegativeId;
+            return result;
+        }
+        
+        if (id > max_id) {
+            result.outcome = PrepareOutcome::SyntaxError;
+            return result;
+        }
+
+        if (result.statement.row.username.length() > max_username_length) {
+            result.outcome = PrepareOutcome::StringTooLong;
+            return result;
+        }
+
+        if (result.statement.row.email.length() > max_email_length) {
+            result.outcome = PrepareOutcome::StringTooLong;
+            return result;
+        }
+        
+        result.statement.row.id = static_cast<std::uint32_t>(id);
+        result.outcome = PrepareOutcome::Success;
+        return result;
+    }
+    
     if (line == "select") {
-        statement.type = StatementType::Select;
-        return statement;
+        result.outcome = PrepareOutcome::Success;
+        result.statement.type = StatementType::Select;
+        return result;
     }
-
-    return std::nullopt;
+    
+    result.outcome = PrepareOutcome::Unrecognized;
+    return result;
 }
 
 void execute_statement(const Statement statement) {
     switch (statement.type) {
         case StatementType::Insert:
-            std::cout << "This is where we would do an insert." << '\n';
+            std::cout << "This is where we would insert (" <<
+                statement.row.id << ", " <<
+                statement.row.username << ", " <<
+                statement.row.email << ")." << '\n';
             break;
         case StatementType::Select:
             std::cout << "This is where we would do a select." << '\n';
@@ -62,13 +130,25 @@ int main() {
                     break;
             }
         } else {
-            std::optional<Statement> opt_statement = prepare_statement(line);
+            PrepareResult result = prepare_statement(line);
 
-            if (opt_statement.has_value()) {
-                execute_statement(opt_statement.value());
-                std::cout << "Executed." << '\n';
-            } else {
-                std::cout << "Unrecognized keyword at start of '" << line << "'." << '\n';
+            switch (result.outcome) {
+                case PrepareOutcome::Success:
+                    execute_statement(result.statement);
+                    std::cout << "Executed." << '\n';
+                    break;
+                case PrepareOutcome::NegativeId:
+                    std::cout << "ID must be positive." << '\n';
+                    break;
+                case PrepareOutcome::StringTooLong:
+                    std::cout << "String is too long." << '\n';
+                    break;
+                case PrepareOutcome::SyntaxError:
+                    std::cout << "Syntax error. Could not parse statement." << '\n';
+                    break;
+                case PrepareOutcome::Unrecognized:
+                    std::cout << "Unrecognized keyword at start of '" << line << "'." << '\n';
+                    break;
             }
         }
 
