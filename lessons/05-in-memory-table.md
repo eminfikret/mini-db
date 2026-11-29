@@ -57,12 +57,22 @@ scores.push_back(9);          // now: 7, 9
 scores.size();                // 2
 scores[0];                    // 7 (counting starts at 0)
 ```
-*Why a vector:* you don't know in advance how many rows will be inserted.
+| Name | Means |
+|---|---|
+| `vector` | named after the math term for an ordered list of numbers. It keeps its elements side by side in one block of memory |
+| `push_back` | "push onto the back": add at the end |
+| `std::vector<int>` | the `<…>` says what the vector holds: here, `int`s |
+
+⚠️ **Braces vs parentheses:** `std::vector<int> a{3, 0};` holds the two elements **3 and 0**, while `std::vector<int> b(3, 0);` holds **three zeros**. Braces list the elements. `{}` alone gives an empty vector.
+
+*Why a vector:* you don't know in advance how many rows will be inserted, and it's the standard default container (Core Guidelines **SL.con.2**: *Prefer using STL `vector` by default unless you have a reason to use a different container*).
 
 ### Do
-A `struct` named `Table` with exactly **one member**, `rows`: a `std::vector` of `Row`. `main` creates **one** `Table` before the loop, so it lasts the whole session.
+**Fixed:** a `struct` named `Table` with exactly **one member**, `rows`: a `std::vector` of `Row`. *Why fixed:* lessons 06 and 07 refer to these names. `main` creates **one** `Table` before the loop, so it lasts the whole session.
 
-✅ Builds; behavior unchanged
+**Left to you:** the table variable's name in `main`, and how you initialize it (`{}` is the usual choice, rule 4).
+
+✅ Builds with zero warnings, and the program behaves exactly as at the end of lesson 04
 
 ---
 
@@ -73,7 +83,7 @@ A `struct` named `Table` with exactly **one member**, `rows`: a `std::vector` of
 ### Know
 **Memory and addresses.** Every variable lives at a spot in memory. Each spot has a number, its **address**, like a house number.
 
-**Copy vs reference.** A normal parameter gets a **copy** in a new spot. A **reference** (`&` after the type) is another name for the **same spot**:
+**Copy vs reference.** A normal parameter gets a **copy** in a new spot. A **reference** (`&` after the type, read as "reference to") is another name for the **same spot**. It *refers* to the caller's variable:
 ```cpp
 void add_by_copy(std::vector<int> scores)       { scores.push_back(10); }
 void add_by_reference(std::vector<int>& scores) { scores.push_back(10); }
@@ -92,6 +102,8 @@ add_by_reference:  address 1000 │ 7, 10 │ ← mine and scores (same spot, tw
 | `T& x` | the caller's spot | the function must **change** the caller's value |
 | `const T& x` | the caller's spot, **read-only** | big values the function only **reads**. *Why:* no copy is made |
 
+These are Core Guidelines **F.16** (*For "in" parameters, pass cheaply-copied types by value and others by reference to `const`*) and **F.17** (*For "in-out" parameters, pass by reference to non-`const`*). "In" means the function only reads it; "in-out" means it changes it.
+
 ### Do
 Execute is split into three functions, one job each:
 
@@ -101,11 +113,17 @@ Execute is split into three functions, one job each:
 | `execute_insert` | the row (`const&`) and the table (`&`) | adds the row at the end of `rows`. Prints nothing |
 | `execute_select` | the table (`const&`, because it only reads) | prints every row (Step 3) |
 
-`main` still prints `Executed.` after a successful execute, and nothing else changes in `main`.
+*Why these names and parameter kinds are fixed:* the parameter kinds are this lesson's topic, and lessons 06–07 refer to the function names.
+
+**What changes in `main`:** it passes its table to `execute_statement`. It still prints `Executed.` after a successful execute. Nothing else in `main` changes.
+
+**Until Step 3:** `execute_select` keeps printing the old placeholder, `This is where we would do a select.`
+
+**Left to you:** the parameter names, and the order of the `case`s in the `switch`.
 
 <details><summary>Hint</summary>For each parameter, ask two questions: does the function change it, and is it bigger than a number? The table in Know gives the kind.</details>
 
-✅ The "Try this first" bug is gone: the row is still there after the insert
+✅ Builds with zero warnings · `insert 1 alice alice@example.com` now prints only `Executed.` (the "This is where we would insert…" line is gone) · every lesson 04 error message is unchanged
 
 ---
 
@@ -120,12 +138,16 @@ for (const std::string& name : names) {
     std::cout << name << '\n';      // prints ann, then ben
 }
 ```
-`const std::string&`: each element is **read** in place, with no copy and no changes.
+`const std::string&`: each element is **read** in place, with no copy and no changes. *Range-based* means it runs over the whole range of elements, start to end, so you can't get an index wrong. Core Guidelines **ES.71**: *Prefer a range-`for`-statement to a `for`-statement when there is a choice*.
 
 ### Do
-`execute_select` prints every row, oldest first, one per line, as `(<id>, <username>, <email>)`. `main` then prints `Executed.` as usual.
+**Fixed:** `execute_select` prints every row, oldest first, one per line, exactly as `(<id>, <username>, <email>)`, which replaces the placeholder. `main` then prints `Executed.` as usual. *Why fixed:* lesson 07's tests compare this output character by character.
+
+**Left to you:** the loop variable's name.
 
 <details><summary>Hint</summary>The loop variable is one row. Which parameter kind from Step 2 fits "only reads"?</details>
+
+✅ The transcript at the top gives exactly that output · `select` on an empty table prints only `Executed.`
 
 ---
 
@@ -137,6 +159,10 @@ No new behavior. Check the code against the [clean-code rules](clean-code.md) 1�
 | 11: read-only values as `const&` | these parameters become `const&`: the line in `do_meta_command`, the line in `prepare_statement`. (`execute_statement`, `execute_insert` and `execute_select` already got the right kinds in Step 2.) |
 | 12: one job per function | `prepare_statement` keeps checks 1–3 from lesson 04 (read the first word, handle `select`, reject anything else). For `insert`, it calls a new function `prepare_insert`, which gets the string stream by `&` and returns the result. Checks 4–9 move into `prepare_insert` unchanged. *Why `&` and not `const&`:* reading from a stream moves its reading position, so it changes the stream |
 
+*Why `prepare_insert` and its parameter kind are fixed:* lesson 06 puts it in a specific file.
+
+**Left to you:** the parameter names, and whether `prepare_statement` handles `select` before or after it hands `insert` to `prepare_insert`.
+
 ✅ Same output as before the clean-up · the 1000-insert test still prints `1000`
 
 ---
@@ -145,6 +171,7 @@ No new behavior. Check the code against the [clean-code rules](clean-code.md) 1�
 - [ ] clean build, zero warnings
 - [ ] the transcript at the top gives exactly that output
 - [ ] `select` on an empty table prints only `Executed.`
+- [ ] every lesson 04 check still gives the same output (`insert -1 a b c`, `select x`, the 33/256-character limits, an empty line)
 - [ ] 1000 inserts give 1000 rows:
   ```sh
   { for i in $(seq 1 1000); do echo "insert $i user$i user$i@x.com"; done; echo select; } | ./build/mini-db | grep -c '@x.com)'
@@ -225,3 +252,6 @@ Up to all 1,000,000, because a full scan is O(n). In lesson 17, keys are kept so
 - [cppreference: `std::vector`](https://en.cppreference.com/w/cpp/container/vector)
 - [cppreference: references](https://en.cppreference.com/w/cpp/language/reference)
 - [cppreference: range-based `for`](https://en.cppreference.com/w/cpp/language/range-for)
+
+---
+**Version 1 (2026-11-29).** It's frozen once you start: from then on only blocking mistakes get fixed, and any change is listed here.

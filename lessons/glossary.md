@@ -57,6 +57,7 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `static_cast` | an explicit, visible conversion. *Cast* = convert a value to another type; *static* = checked while compiling, not while running | 04 |
 | early return | leaving a function as soon as a check fails | 04 |
 | `std::vector` | a list that grows (named after the math term for an ordered list of numbers) | 05 |
+| `push_back` | "push onto the back": adds an element at the end of a vector | 05 |
 | address | the number of a spot in memory | 05 |
 | reference | `T&`: another name for an existing variable | 05 |
 | `const` reference | `const T&`: read-only access to the caller's variable, no copy | 05 |
