@@ -31,7 +31,7 @@ struct Statement {
     Row row;
 };
 
-enum class PrepareOutcome { Success, Unrecognized, SyntaxError, StringTooLong, NegativeId };
+enum class PrepareOutcome { Success, Unrecognized, SyntaxError, StringTooLong, IdNotPositive };
 
 struct PrepareResult {
     PrepareOutcome outcome;
@@ -39,7 +39,7 @@ struct PrepareResult {
 };
 
 [[nodiscard]] PrepareResult prepare_statement(std::string line) {
-    PrepareResult result = {};
+    PrepareResult result{};
 
     std::istringstream input{line};
     std::string type;
@@ -52,20 +52,20 @@ struct PrepareResult {
     if (type == "insert") {
         result.statement.type = StatementType::Insert;
 
-        std::int64_t id = {};
+        std::int64_t id{};
         if (!(input >> id >> result.statement.row.username >> result.statement.row.email)) {
             result.outcome = PrepareOutcome::SyntaxError;
             return result;
         }
 
-        std::string other = {};
+        std::string other{};
         if (input >> other) {
             result.outcome = PrepareOutcome::SyntaxError;
             return result;
         }
 
         if (id <= 0) {
-            result.outcome = PrepareOutcome::NegativeId;
+            result.outcome = PrepareOutcome::IdNotPositive;
             return result;
         }
         
@@ -137,7 +137,7 @@ int main() {
                     execute_statement(result.statement);
                     std::cout << "Executed." << '\n';
                     break;
-                case PrepareOutcome::NegativeId:
+                case PrepareOutcome::IdNotPositive:
                     std::cout << "ID must be positive." << '\n';
                     break;
                 case PrepareOutcome::StringTooLong:
