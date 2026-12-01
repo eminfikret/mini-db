@@ -65,6 +65,7 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | declaration | "this exists": a name and type, no body | 06 |
 | definition | the actual body | 06 |
 | header / source | `.hpp` (*header plus plus*) with declarations and types / `.cpp` (*C plus plus*) with definitions | 06 |
+| preprocessor | the step before compiling that edits the text: `#include` pastes a file in, `#ifndef`/`#define` work with macros | 06 |
 | include guard | `#ifndef`/`#define`/`#endif` that makes a header count only once | 06 |
 | library | compiled code that programs can use | 06 |
 | unnamed namespace | `namespace { … }`: its contents are visible only in that one source file | 06 |
