@@ -197,7 +197,13 @@ So every row fits the same fixed-size slot of bytes when rows are stored (lesson
 ## Pitfalls
 Mistakes made while building this lesson.
 
-_Added as they come up._
+| Symptom | Cause | Fix |
+|---|---|---|
+| `select` looks right, but the output doesn't match exactly | an extra space was printed after `)`: invisible in the terminal, but tests compare every character | print exactly the fixed format; check with `sed -n l`, which marks each line end with `$` |
+| after the clean-up, every insert says "Unrecognized keyword" | the insert branch called `prepare_insert` but didn't `return` its result, so the code below ran and overwrote the outcome | every branch ends with a `return` (guard clauses, rule 6) |
+| `prepare_insert` takes the result by `&` **and** returns it | two ways out for one value, so a reader can't tell where it comes from | the helper owns its result: it gets only the stream by `&` and returns a new result |
+| `constexpr std::string` compiles, then breaks when the text gets longer | short text fits inside the string object; longer text needs heap memory, which `constexpr` can't keep | use `const` for now; a later lesson introduces the type made for constant text |
+| the clean-up "improved" the prompt to `mini-db> ` | a clean-up changed behavior | a clean-up never changes output; tests compare the prompt too |
 
 ## Q&A
 Questions asked while building this lesson.
