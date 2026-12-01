@@ -97,7 +97,19 @@ Each one would be its own small v1.x release, in this order:
 9. C++23 upgrade + refactoring lessons: move the project to C++23, replace the outcome enum + result struct with `std::expected` (a statement *or* an error, never both), and refactor the whole codebase against the [clean-code rules](lessons/clean-code.md)
 10. CI with clang-format and clang-tidy
 
-**Not in this project:** a query optimizer · network access · many users at once · logins · joins · `ORDER BY` / `GROUP BY` · buffer pool · overflow pages · WAL (Write-Ahead Log) · a bytecode VM.
+**Closer to real SQLite (parked).** These aren't planned, but they could follow the list above, one at a time, if the learner wants the project to get closer to real SQLite. Each one is big and is picked only after the list above is done, or in place of an item on it:
+
+| Item | What it would teach |
+|---|---|
+| joins | combining rows from two tables (nested-loop join) |
+| `ORDER BY` / `GROUP BY` | sorting and aggregation in the executor |
+| query optimizer | choosing between a full scan and an index from simple statistics |
+| WAL (Write-Ahead Log) | the other crash-safety design, with readers that don't block the writer |
+| overflow pages | rows bigger than one page |
+| buffer pool | a fixed-size page cache with eviction (e.g. LRU, least recently used) |
+| bytecode VM (virtual machine) | compiling SQL into small instructions, the way SQLite runs queries |
+| many users at once | locking and concurrency control |
+| network access + logins | a client–server protocol and authentication (closer to PostgreSQL than to SQLite) |
 
 ## Credits
 - Storage-layer order inspired by cstack's [Let's Build a Simple Database](https://cstack.github.io/db_tutorial/) (in C; this repo is a separate C++ implementation).
