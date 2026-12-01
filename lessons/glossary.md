@@ -20,6 +20,20 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | full scan | looking at every row, one after another | 05 |
 | module | one part of the program with one job | 06 |
 | layer | a module that only talks to the module below it | 06 |
+| test | a small program that runs code with a fixed input and checks the result: pass or fail | 07 |
+| edge case | an input at the edge of what's allowed (the longest accepted name, the first rejected one) | 07 |
+| golden transcript | a recorded session (input + exact output), checked once by a human; the output must match it byte for byte | 07 |
+| end to end (e2e) | a test of the whole program, from typed input to printed output | 07 |
+| release | a version finished enough to stop at, with a tag (`v0.1`) and a short note | 07 |
+| serialize / deserialize | turn a value into a flat sequence of bytes (*serial* = one after another) / rebuild it from them | 08 |
+| round trip | serialize, then deserialize; the result equals the start | 08 |
+| on-disk format | the exact byte layout a database stores | 08 |
+| byte order | the order of a number's bytes in memory. **Little-endian** = smallest part first (x86-64, ARM64); **big-endian** = largest first. **Host order** = the machine's own | 08 |
+| page | a fixed-size block of bytes (here 4096) that is read and written as a whole | 09 |
+| unit of I/O | the smallest amount moved between memory and disk at once (I/O = *input/output*) | 09 |
+| row number | a row's position in the table, from 0 in insert order (not its id) | 09 |
+| slot | the bytes in a page where one row lives | 09 |
+| capacity | the most rows the table can hold | 09 |
 
 ## C++
 | Term | Means | # |
@@ -69,6 +83,23 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | include guard | `#ifndef`/`#define`/`#endif` that makes a header count only once | 06 |
 | library | compiled code that programs can use | 06 |
 | unnamed namespace | `namespace { … }`: its contents are visible only in that one source file | 06 |
+| `std::ostream` | *output stream*: anything you can write characters to (`std::cout` is one) | 07 |
+| `std::ostringstream` | *output string stream*: collects what you write into a string; `.str()` returns it | 07 |
+| `std::to_string` | turns a number into text: `std::to_string(42)` is `"42"` | 07 |
+| undefined behavior (UB) | code whose result the C++ standard doesn't define: it may crash, print garbage, or seem to work | 07 |
+| `sizeof` | *size of*: how many bytes a type or variable takes, known while compiling | 08 |
+| padding | unused bytes the compiler puts between a struct's members | 08 |
+| `std::byte` | one raw byte: 8 bits, not a character or a number | 08 |
+| `std::to_integer` | *to integer*: reads a `std::byte` as a number | 08 |
+| `std::span` | a view (start + count) of elements side by side in memory; owns nothing. Named after the stretch of memory it covers | 08 |
+| `std::memcpy` | *memory copy*: copies a given number of raw bytes from one address to another, unchecked | 08 |
+| `&x` | the address of variable `x` (`&` before a variable; after a type it means a reference) | 08 |
+| `.data()` | the address where a container's, span's or string's elements start | 08 |
+| `reinterpret_cast` | reads memory as if it were another type; reading an object as an unrelated type is undefined behavior, so this project never uses it | 08 |
+| `std::array` | a list with a fixed size that is part of its type; elements live inside the object | 09 |
+| type alias | a second name for an existing type: `using Page = …;` | 09 |
+| `static_assert` | a check while compiling (*static*) that stops the build with a message if false (*assert*) | 09 |
+| `/` and `%` on whole numbers | divide and drop the remainder / the remainder alone (*modulo*) | 09 |
 
 ## Data structures and algorithms (optional DSA corners)
 | Term | Means | # |
@@ -79,6 +110,7 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | size / capacity | elements in use / elements that fit before the array has to grow | 05 |
 | amortized O(1) | usually O(1), sometimes slower, but O(1) on average | 05 |
 | linear search | checking elements one by one until a match is found, O(n) | 05 |
+| fixed-size records | every record has the same size, so record `r`'s address is computed in O(1) instead of searched for | 09 |
 
 ## Tools
 | Term | Means | # |
@@ -89,3 +121,22 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | flag | an option for a tool (`-Wall`, `-Werror`) | 01 |
 | pipe | `\|` sends one program's output into another program's input | 01 |
 | `PUBLIC` / `PRIVATE` | (CMake) for this target and its users / for this target only | 06 |
+| GoogleTest (gtest) | *Google Test*: the C++ test library this project uses | 07 |
+| `TEST(Suite, Name)` | defines one GoogleTest test; the suite groups related tests | 07 |
+| `EXPECT_EQ` / `ASSERT_EQ` | *expect / assert equal*: on a mismatch the test fails and keeps going / stops at once | 07 |
+| `GTest::gtest_main` | GoogleTest's CMake target with a ready-made `main` that runs every test | 07 |
+| `FetchContent` | (CMake) *fetch content*: downloads a dependency at configure time and builds it with the project | 07 |
+| CTest | CMake's test runner; `ctest --test-dir build` runs every registered test | 07 |
+| `enable_testing` / `add_test` / `gtest_discover_tests` | (CMake) turn on CTest / register any command as a test / register every GoogleTest test of a program | 07 |
+| generator expression | (CMake) `$<…>`, filled in at build time: `$<TARGET_FILE:mini-db>` = the built program's path | 07 |
+| `${NAME}` | (CMake) reads a variable, e.g. `${CMAKE_CURRENT_SOURCE_DIR}`, the folder of the current `CMakeLists.txt` | 07 |
+| `sh -c` | runs one line in the standard shell (`sh` = *shell*) | 07 |
+| `<` / `>` | input redirection (a program reads a file as if typed) / output redirection (what it prints goes into a file) | 07 |
+| `diff` | *difference*: compares two texts line by line; exit code 0 when equal | 07 |
+| sanitizer | a compiler option that adds checks to a program and stops it at the first error | 07 |
+| ASan / UBSan | *AddressSanitizer* (memory errors) / *UndefinedBehaviorSanitizer* (other undefined behavior) | 07 |
+| `-fsanitize=…` / `-fno-omit-frame-pointer` / `-fno-sanitize-recover=all` | turn sanitizers on / keep readable call reports / stop at the first UBSan error instead of carrying on | 07 |
+| `CMAKE_CXX_FLAGS` | (CMake) flags for every C++ compile and link of every target | 07 |
+| `INTERFACE` library | (CMake) a target with no sources that only carries settings for the targets using it (`minidb_warnings`) | 07 |
+| `-Wshadow` / `-Wconversion` / `-Wsign-conversion` / `-Wold-style-cast` / `-Wimplicit-fallthrough` | warn on a name hiding another / a conversion that may lose data / may flip a sign / a C-style cast / a `case` running into the next | 07 |
+| clang-format | the Clang project's formatter; reads `.clang-format`. `-i` rewrites in place, `--dry-run --Werror` only reports | 07 |

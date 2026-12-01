@@ -270,7 +270,12 @@ _Added as they come up._
 ## Q&A
 Questions asked while building this lesson.
 
-_Added as they come up._
+**In what order should the `#include` lines go?** The lesson leaves it to you, but this project follows the LLVM order ([LLVM: *#include Style*](https://llvm.org/docs/CodingStandards.html#include-style)):
+1. the file's **own header** (in `table.cpp`: `"minidb/table.hpp"`). *Why:* if that header forgot an include, this file fails to compile right away, so the mistake gets caught (Core Guidelines SF.5).
+2. other **project headers** (`"minidb/..."`).
+3. **standard library** headers (`<...>`).
+
+Put one blank line between groups and sort each group alphabetically. *Why:* duplicates are easy to spot and merges don't fight over the order.
 
 ## Compare with the reference code
 ```sh

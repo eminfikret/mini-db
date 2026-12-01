@@ -43,13 +43,13 @@ The 26 lessons ship as **5 releases**. Each release is tagged (`v0.1` … `v1.0`
 | 04 | [Rows](lessons/04-rows.md) | a fixed schema; validating input | fixed-width integers, string streams, `[[nodiscard]]` · clean-up: `constexpr`, `std::numeric_limits`, `static_cast` | ✅ Done |
 | 05 | [In-memory table](lessons/05-in-memory-table.md) | append-only table; `select` = full scan | `std::vector`, references, range-`for` | ✅ Done |
 | 06 | [Library and modules](lessons/06-library-and-modules.md) | layers that only talk to the layer below | headers vs sources, include guards, namespaces (named and unnamed) | Next |
-| 07 | Tests | golden transcripts, edge cases | GoogleTest, CTest, sanitizers | Planned |
+| 07 | [Tests](lessons/07-tests.md) | golden transcripts, edge cases | GoogleTest, CTest, sanitizers | Planned |
 
 ### v0.2: data survives a restart
 | # | Lesson | Database idea | New C++ | Status |
 |---|---|---|---|---|
-| 08 | Row serialization | on-disk row format | `std::byte`, `std::span`, `std::memcpy` | Planned |
-| 09 | Pages | the page is the unit of disk I/O | `static_assert`, type aliases, `constexpr` sizes | Planned |
+| 08 | [Row serialization](lessons/08-row-serialization.md) | on-disk row format | `std::byte`, `std::span`, `std::memcpy` | Planned |
+| 09 | [Pages](lessons/09-pages.md) | the page is the unit of disk I/O | `static_assert`, type aliases, `std::array` with `constexpr` sizes | Planned |
 | 10 | Table as a class | storage invariants | `class`, `private`, constructors, `const` member functions | Planned |
 | 11 | Persistence | page N lives at byte N × 4096 | `argc`/`argv`, file descriptors, exceptions | Planned |
 | 12 | Save on every exit | flush before close, on every path | destructors, RAII, `noexcept` | Planned |
