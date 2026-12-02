@@ -98,6 +98,7 @@ Each one would be its own small v1.x release, in this order:
 8. Writing a function template
 9. C++23 upgrade + refactoring lessons: move the project to C++23, replace the outcome enum + result struct with `std::expected` (a statement *or* an error, never both), and refactor the whole codebase against the [clean-code rules](lessons/clean-code.md)
 10. CI with clang-format and clang-tidy
+11. Diagnostic logging: log levels, `std::format`, and where a database logs (pager, splits, slow statements). Not the same as the crash-safety journal in item 3
 
 **Closer to real SQLite (parked).** These aren't planned, but they could follow the list above, one at a time, to bring the project closer to real SQLite. Each one is big and is picked only after the list above is done, or in place of an item on it:
 
