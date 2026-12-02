@@ -85,6 +85,8 @@ The 26 lessons ship as **5 releases**. Each release is tagged (`v0.1` … `v1.0`
 **Each release ends with:** all tests green, a short release note, and the release tag. At v1.0, the same queries are also compared against the real `sqlite3`.
 
 ## Maybe later (after v1.0)
+**Why v1.0 has one fixed table:** a database has two halves, the storage engine (bytes, pages, the pager, the B+tree) and the schema layer (`CREATE TABLE`, types, a catalog). v1.0 spends its lessons on the storage engine, the half that's hardest to learn elsewhere. A fixed `users` table keeps every lesson on that. Its constraints are still real: column limits are checked on insert (lesson 04), and the B+tree rejects a duplicate primary key (lesson 17). The schema layer comes first after v1.0, and the catalog is then stored in a B+tree too, reusing everything built so far.
+
 Each one would be its own small v1.x release, in this order:
 1. `CREATE TABLE` + catalog (several tables)
 2. `DELETE` + `UPDATE`
