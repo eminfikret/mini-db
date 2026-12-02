@@ -42,8 +42,8 @@ The 26 lessons ship as **5 releases**. Each release is tagged (`v0.1` … `v1.0`
 | 03 | [Statements](lessons/03-statements.md) | parse once, execute later | `struct`, `{}` initialization, `std::optional` | ✅ Done |
 | 04 | [Rows](lessons/04-rows.md) | a fixed schema; validating input | fixed-width integers, string streams, `[[nodiscard]]` · clean-up: `constexpr`, `std::numeric_limits`, `static_cast` | ✅ Done |
 | 05 | [In-memory table](lessons/05-in-memory-table.md) | append-only table; `select` = full scan | `std::vector`, references, range-`for` | ✅ Done |
-| 06 | [Library and modules](lessons/06-library-and-modules.md) | layers that only talk to the layer below | headers vs sources, include guards, namespaces (named and unnamed) | Next |
-| 07 | [Tests](lessons/07-tests.md) | golden transcripts, edge cases | GoogleTest, CTest, sanitizers | Planned |
+| 06 | [Library and modules](lessons/06-library-and-modules.md) | layers that only talk to the layer below | headers vs sources, include guards, namespaces (named and unnamed) | ✅ Done |
+| 07 | [Tests](lessons/07-tests.md) | golden transcripts, edge cases | GoogleTest, CTest, sanitizers | Next |
 
 ### v0.2: data survives a restart
 | # | Lesson | Database idea | New C++ | Status |

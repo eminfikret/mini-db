@@ -265,7 +265,14 @@ It only reads: the reference avoids a copy, and <code>const</code> forbids accid
 ## Pitfalls
 Mistakes made while building this lesson.
 
-_Added as they come up._
+| Symptom | Cause | Fix |
+|---|---|---|
+| CMake: `add_executable cannot create target "mini-db" because another target with the same name already exists` | one `add_executable` call per source file | one target = one call, with every source listed in it |
+| the build "works", but later the linker reports `undefined symbol` | extra sources were removed from CMake instead of being added to the one call, so their bodies are never compiled | list every source of the target by name |
+| the editor says `no suitable user-defined conversion from "PrepareResult" to "PrepareResult"` | the header was pasted twice into one file (no guard yet), so the editor sees two different types with the same name | include guards (Step 4) |
+| `minidb::Result func(…)` in a source compiles, but the declared function has no body | only the return type was qualified, so it defined a **new** function outside the namespace | wrap the source's contents in the same `namespace minidb { … }` as the header |
+| a call without `minidb::` in `main` still compiles | argument-dependent lookup: the compiler also searches the namespaces of the arguments' types | write `minidb::` anyway, so the call doesn't depend on its argument types |
+| CMake: `Cannot find source file: PUBLIC` | `PUBLIC` was written inside `add_library`, which only takes a name and sources | `PUBLIC` belongs to `target_include_directories` |
 
 ## Q&A
 Questions asked while building this lesson.
