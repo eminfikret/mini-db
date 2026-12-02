@@ -297,17 +297,6 @@ Reading <code>-1</code> into an unsigned type doesn't fail. It silently becomes 
 The text is read once, in prepare. Everything after that works with the statement, so the cutting-up of text lives in one place only.
 </details>
 
-## Pitfalls
-Mistakes made while building this lesson.
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| every valid insert says "Syntax error" | the extra-word read was part of the success check, and a correct line has no extra word, so that read fails | read the four values in one check, then try one more read on its own: if *that* works, it's a syntax error |
-| `delete 1` gets executed as an insert of `(0, , )` | `PrepareResult result = {};` starts the outcome at its first option, `Success`, and no path changed it | set every outcome on purpose, right before its `return` (rule 6) |
-| one error prints two messages | prepare printed its own message and then returned "nothing", so `main` printed "Unrecognized keyword" too | prepare prints nothing; it returns an outcome, and `main` prints the one message |
-| a successful insert also prints "Syntax error" | `break` was missing after the success case, so the `switch` fell through into the next case | end every `case` with `break` (or `return`) |
-| bad rows are accepted after removing the `return`s | an error was printed, but the function carried on to "success" | each failed check returns right away (rule 7) |
-
 ## Q&A
 Questions asked while building this lesson.
 

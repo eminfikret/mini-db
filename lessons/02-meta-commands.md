@@ -153,11 +153,6 @@ The build fails: `-Wall` warns about the unhandled value and `-Werror` makes it 
 At EOF (End Of File) it returns `false`. If it isn't the condition, the loop keeps calling it, it fails instantly every time, and the program never ends.
 </details>
 
-## Pitfalls
-Mistakes made while building this lesson.
-
-_Added as they come up._
-
 ## Q&A
 Questions asked while building this lesson.
 

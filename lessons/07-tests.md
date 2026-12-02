@@ -433,11 +433,6 @@ UBSan then only prints a warning and carries on. The program ends with exit code
 <code>prepare_insert</code> is in an unnamed namespace in <code>statement.cpp</code>, so only that file can see it. The tests reach it through <code>prepare_statement</code>.
 </details>
 
-## Pitfalls
-Mistakes made while building this lesson.
-
-_Added as they come up._
-
 ## Q&A
 Questions asked while building this lesson.
 

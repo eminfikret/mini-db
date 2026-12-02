@@ -245,11 +245,6 @@ Rows never cross a page boundary: 13 × 293 = 3809, and a 14th row wouldn't fit 
 Each serialized row must be the same bytes whatever the slot held before. From lesson 11, pages come from a file and may hold old data.
 </details>
 
-## Pitfalls
-Mistakes made while building this lesson.
-
-_Added as they come up._
-
 ## Q&A
 Questions asked while building this lesson.
 

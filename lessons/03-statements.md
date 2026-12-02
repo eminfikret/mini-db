@@ -160,11 +160,6 @@ It's an error that stops the program. Check `.has_value()` first.
 The build fails: the `switch` has no `case` for `Update`, and since there's no `default:`, `-Wall` + `-Werror` stop the build.
 </details>
 
-## Pitfalls
-Mistakes made while building this lesson.
-
-_Added as they come up._
-
 ## Q&A
 Questions asked while building this lesson.
 

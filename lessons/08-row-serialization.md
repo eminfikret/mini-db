@@ -243,11 +243,6 @@ A username can be shorter than 32. Without the length, deserialize can't tell wh
 Forgetting to zero the unused bytes. A new buffer is already all zeros, so the test would pass anyway.
 </details>
 
-## Pitfalls
-Mistakes made while building this lesson.
-
-_Added as they come up._
-
 ## Q&A
 Questions asked while building this lesson.
 

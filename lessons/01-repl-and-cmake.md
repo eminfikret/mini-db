@@ -193,14 +193,6 @@ After EOF every `getline` fails instantly and `line` stays empty → the loop ne
 No. Both sides are raw literals, so it compares memory addresses. One side must be a `std::string`.
 </details>
 
-## Pitfalls
-Mistakes made while building this lesson.
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| A number like `1684160032` instead of the prompt | prompt written in single quotes: `'db> '` | text always uses double quotes: `"db > "` |
-| You must type before the prompt appears | prompt printed **after** `getline` | print the prompt before every read |
-
 ## Q&A
 Questions asked while building this lesson.
 
