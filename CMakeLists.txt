@@ -7,6 +7,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(mini-db src/main.cpp)
+add_library(minidb_core
+    src/meta_command.cpp 
+    src/statement.cpp 
+    src/table.cpp)
 
+add_executable(mini-db apps/main.cpp)
+
+target_include_directories(minidb_core PUBLIC include)
+
+target_compile_options(minidb_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
 target_compile_options(mini-db PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+target_link_libraries(mini-db PRIVATE minidb_core)
