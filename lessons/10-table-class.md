@@ -11,7 +11,7 @@ db > select
 (1, alice, alice@example.com)
 Executed.
 ```
-What changes is what **other code is allowed to do** with a table. At the end, a line like `table.num_rows_ = 5000;` doesn't compile anymore, and `ctest` still ends with `100% tests passed, 0 tests failed out of 33`.
+What changes is what **other code is allowed to do** with a table. At the end, a line like `table.num_rows_ = 5000;` doesn't compile anymore, and `ctest` still ends with `100% tests passed out of 33`.
 
 **New in this lesson:** `class` with `private` members · constructors (member initializer list, `explicit`) · `const` member functions
 
@@ -186,7 +186,7 @@ No new behavior. Check every file against the [clean-code rules](clean-code.md) 
 
 ## Done when
 - [ ] clean build from an empty `build/` folder, zero warnings
-- [ ] `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 33`
+- [ ] `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 33`
 - [ ] the same in `build-asan/`
 - [ ] `grep -n 'struct Table' include/minidb/table.hpp` prints nothing
 - [ ] the capacity constant is gone: `grep -rnw max_rows include src apps tests` prints nothing (`-w` = whole word only, so `max_rows_` doesn't count)

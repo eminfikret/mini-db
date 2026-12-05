@@ -14,7 +14,7 @@ Executed.
 db > insert 1301 user1301 user1301@x.com
 Error: Table full.
 ```
-Everything else prints exactly as before. `ctest` ends with `100% tests passed, 0 tests failed out of 33`.
+Everything else prints exactly as before. `ctest` ends with `100% tests passed out of 33`.
 
 **New in this lesson:** `std::array` (with `constexpr` sizes) · type aliases (`using`) · `static_assert`
 
@@ -166,7 +166,7 @@ The 13 slots fill bytes 0 to 3808 of each page. The last 287 bytes stay unused, 
 <details><summary>Hint 1</summary>A slot is a smaller view of one page: lesson 08's <code>subspan</code>, starting at the byte offset, <code>row_size</code> long.</details>
 <details><summary>Hint 2</summary>Select gets the table as <code>const&</code> and insert as <code>&</code>. Helpers that take only a row number and return a number work for both.</details>
 
-✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 31` · the same in `build-asan/` · the lesson 05 transcript gives the same output
+✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 31` · the same in `build-asan/` · the lesson 05 transcript gives the same output
 
 ---
 
@@ -199,7 +199,7 @@ The table can now be full, and only execute can know it. The error policy (expec
 
 <details><summary>Hint</summary>The full check comes before anything else in insert, before a page might be added.</details>
 
-✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 33` · the same in `build-asan/`
+✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 33` · the same in `build-asan/`
 
 ---
 
@@ -218,7 +218,7 @@ No new behavior. Apply this lesson's tools to the earlier code, and check every 
 
 ## Done when
 - [ ] clean build from an empty `build/` folder, zero warnings
-- [ ] `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 33`
+- [ ] `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 33`
 - [ ] the same in `build-asan/`
 - [ ] with `max_email_length` set to `300`, the build stops with `an email length must fit in one byte` (then undo)
 - [ ] `grep -rnwE '4096|293|13|100|1300' include src apps` prints exactly two lines: the one with `page_size` and the one with `max_pages`

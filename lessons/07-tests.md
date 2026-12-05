@@ -7,10 +7,10 @@ The database behaves exactly as in lesson 06. What's new is one command that che
 ```
 $ ctest --test-dir build --output-on-failure
 ...
-100% tests passed, 0 tests failed out of 26
+100% tests passed out of 26
 $ ctest --test-dir build-asan --output-on-failure
 ...
-100% tests passed, 0 tests failed out of 26
+100% tests passed out of 26
 ```
 **New in this lesson:** GoogleTest (including fetching it with CMake) · CTest · sanitizers (ASan + UBSan) · *clean-up tools:* warning flags in one place, extra warning flags, clang-format
 
@@ -251,7 +251,7 @@ Five small sub-steps, each with its own check. The idea behind them: **get the c
 #### 4a. Hook GoogleTest into CTest
 **Fixed:** the testing block starts with `enable_testing()`, before `add_executable(minidb_tests …)`. After the test program's lines come `include(GoogleTest)`, then `gtest_discover_tests(minidb_tests)`.
 
-✅ Rebuild, then `ctest --test-dir build` ends with `100% tests passed, 0 tests failed out of 23`
+✅ Rebuild, then `ctest --test-dir build` ends with `100% tests passed out of 23`
 
 #### 4b. One transcript, recorded by hand
 **Fixed:** a folder `tests/e2e/` (*end to end*: the whole program, from typed input to printed output). Each case is a pair of files: `<case>.in` (the input, written by hand, ending with a line break like any text file) and `<case>.expected` (the exact output). The first case is **`empty_table`**: its `.in` holds the single line `select`, and no `.exit`, so input simply ends (like Ctrl-D, lesson 01).
@@ -281,7 +281,7 @@ Still in the terminal: run the program with `empty_table.in` as its input, piped
 
 <details><summary>Hint</summary>CMake writes the finished command into <code>build/CTestTestfile.cmake</code>. Open it and find <code>e2e.empty_table</code>: it should be your line from 4c, with the full path of the program filled in. If the path is empty or wrong, look at the generator expression.</details>
 
-✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 24`
+✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 24`
 
 #### 4e. The other two cases
 Repeat 4b–4d for these two. Record each `.expected` file, then check it against the block below, line by line.
@@ -318,7 +318,7 @@ db >
 
 **Left to you:** the order of the three `add_test` lines.
 
-✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 26` · with `Executed.` changed to `Done.`, `e2e.empty_table` and `e2e.insert_and_select` fail (then change it back)
+✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 26` · with `Executed.` changed to `Done.`, `e2e.empty_table` and `e2e.insert_and_select` fail (then change it back)
 
 ---
 
@@ -366,7 +366,7 @@ cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
 ```
 (`\` at the end of a line continues the command on the next line.) Then build it and run `ctest` in it, the same way as in `build/`. `CMakeLists.txt` doesn't change. The flags live in that folder's settings.
 
-✅ `ctest --test-dir build-asan --output-on-failure` ends with `100% tests passed, 0 tests failed out of 26`
+✅ `ctest --test-dir build-asan --output-on-failure` ends with `100% tests passed out of 26`
 
 ---
 
@@ -423,7 +423,7 @@ No new behavior. Every test stays green in both folders, and the program prints 
   ```sh
   rm -rf build && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build
   ```
-- [ ] `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 26`
+- [ ] `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 26`
 - [ ] the same in `build-asan/` (Step 5's configure command, then build): the same last line
 - [ ] setting `max_username_length` to `31` makes `PrepareStatement.UsernameAtLimitIsAccepted` fail, and changing `Executed.` to `Done.` makes `e2e.empty_table` and `e2e.insert_and_select` fail (then undo both)
 - [ ] `./build/minidb_tests | grep -c '@'` prints `0`: no test prints

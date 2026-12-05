@@ -7,7 +7,7 @@ Two functions that turn a `Row` into exactly **293 bytes** and back. The program
 ```
 $ ctest --test-dir build --output-on-failure
 ...
-100% tests passed, 0 tests failed out of 30
+100% tests passed out of 30
 ```
 Every row becomes the same 293-byte block, laid out like this:
 ```
@@ -90,7 +90,7 @@ std::byte half = static_cast<std::byte>(value / 2);
 - A new header **`include/minidb/row_serialization.hpp`**, which includes `row.hpp`. For now it holds one constant, **`row_size`** (`constexpr`, `std::size_t`), computed from its parts: the size of the id's type, one length byte, `max_username_length`, one length byte, `max_email_length`. The number 293 is never typed. *Why:* rule 8, each limit once. A changed limit changes `row_size` by itself.
 - A test, suite **`RowSerialization`**, name **`RowSizeIs293`**: `minidb::row_size` equals `293`, written literally (rule 15).
 
-✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 27`
+✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 27`
 
 ---
 
@@ -198,7 +198,7 @@ Filling a `std::string` with `std::memcpy`:
 
 <details><summary>Hint</summary>Deserialize is serialize in a mirror: the same offsets, with the "from" and "to" swapped. Start with a value-initialized <code>Row</code> (rule 4).</details>
 
-✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 30`
+✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 30`
 
 ---
 
@@ -216,7 +216,7 @@ No new behavior. This lesson's tools apply to no earlier code: nothing before it
 
 ## Done when
 - [ ] clean build from an empty `build/` folder, zero warnings
-- [ ] `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 30`
+- [ ] `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 30`
 - [ ] the same in `build-asan/`
 - [ ] the throwaway test is gone: `grep -rn 'sizeof(minidb::Row)' tests` prints nothing
 - [ ] 293 is computed, never typed: `grep -rnw 293 include src` prints nothing (`-w` = whole number only)
