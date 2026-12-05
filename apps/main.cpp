@@ -28,7 +28,7 @@ int main() {
 
             switch (result.outcome) {
                 case minidb::PrepareOutcome::Success:
-                    minidb::execute_statement(table, result.statement);
+                    minidb::execute_statement(table, result.statement, std::cout);
                     std::cout << "Executed." << '\n';
                     break;
                 case minidb::PrepareOutcome::IdNotPositive:
