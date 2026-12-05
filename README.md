@@ -63,7 +63,7 @@ The 26 lessons ship as **5 releases**. Each release is tagged (`v0.1` … `v1.0`
 |---|---|---|---|---|
 | 08 | [Row serialization](lessons/08-row-serialization.md) | on-disk row format | `std::byte`, `std::span`, `std::memcpy` | Planned |
 | 09 | [Pages](lessons/09-pages.md) | the page is the unit of disk I/O | `static_assert`, type aliases, `std::array` with `constexpr` sizes | Planned |
-| 10 | Table as a class | storage invariants | `class`, `private`, constructors, `const` member functions | Planned |
+| 10 | [Table as a class](lessons/10-table-class.md) | storage invariants | `class`, `private`, constructors, `const` member functions | Planned |
 | 11 | Persistence | page N lives at byte N × 4096 | `argc`/`argv`, file descriptors, exceptions | Planned |
 | 12 | Save on every exit | flush before close, on every path | destructors, RAII, `noexcept` | Planned |
 | 13 | One owner per file | a resource has exactly one owner | move-only types, `std::move`, rule of five | Planned |

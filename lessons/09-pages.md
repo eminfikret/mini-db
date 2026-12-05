@@ -1,6 +1,6 @@
 # 09. Pages
 
-> Lesson v1 (draft, 2026-12-02): written ahead. Re-checked against the real code at the previous lesson's tag before you start it.
+> Lesson v1 (draft, 2026-12-02; re-checked 2026-12-05 against `lesson-07-tests` and a prototype of lessons 08–09). Re-checked once more against `lesson-08-row-serialization` before you start it.
 
 ## What you'll build
 The table now keeps its rows as bytes in 4096-byte pages, and it has a fixed capacity:
@@ -46,7 +46,7 @@ table.hpp ──includes──▶ page.hpp, row_serialization.hpp, statement.hpp
 
 insert:  row number → (page, byte offset) → serialize_row into that slot
 select:  for each row number → (page, byte offset) → deserialize_row → print
-main:    prints "Executed." or "Error: Table full." from the outcome
+main:    its helper run_statement prints "Executed." or "Error: Table full." from the outcome
 ```
 
 ---
@@ -180,9 +180,9 @@ The table can now be full, and only execute can know it. The error policy (expec
 - `execute_statement` **returns** an `ExecuteOutcome` and is marked `[[nodiscard]]` (rule 5).
 - `execute_insert` returns one too. Its **first** check: if `num_rows` equals `max_rows`, it returns `TableFull` and changes nothing. Otherwise it inserts as in Step 3 and returns `Success` (rule 6).
 - `execute_select` still returns nothing. *Why:* it can't fail. `execute_statement` returns `Success` after it.
-- `main` prints from the outcome:
+- `main.cpp` gets one helper, **`run_statement`**, in an unnamed namespace (lesson 06). It gets the table (`&`) and the statement (`const&`), executes the statement with `std::cout` as the stream, and prints from the outcome. `main`'s `Success` case for a prepared statement calls it instead of executing and printing itself. *Why a helper:* a `switch` on the outcome written inside `main` would sit inside a `switch` inside an `if` inside the loop, far past rule 7's nesting limit, and rule 3 says `main` only routes.
 
-| Outcome | `main` prints |
+| Outcome | `run_statement` prints |
 |---|---|
 | `Success` | `Executed.` |
 | `TableFull` | `Error: Table full.` |
@@ -195,7 +195,7 @@ The table can now be full, and only execute can know it. The error policy (expec
   ```
   Record `table_full.expected` as in lesson 07, then check it: `grep -c 'Executed\.' tests/e2e/table_full.expected` prints `1300`, and `tail -n 2 tests/e2e/table_full.expected` shows `db > Error: Table full.` and then `db > ` (with no line break after it).
 
-**Left to you:** the order of the `case`s in `main` and in `execute_statement`.
+**Left to you:** the order of the `case`s in `run_statement` and in `execute_statement`.
 
 <details><summary>Hint</summary>The full check comes before anything else in insert, before a page might be added.</details>
 

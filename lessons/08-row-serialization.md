@@ -1,6 +1,6 @@
 # 08. Row serialization
 
-> Lesson v1 (draft, 2026-12-02): written ahead. Re-checked against the real code at the previous lesson's tag before you start it.
+> Lesson v1 (draft, 2026-12-02; re-checked 2026-12-05 against `lesson-07-tests`, with every step built and tested in a scratch copy).
 
 ## What you'll build
 Two functions that turn a `Row` into exactly **293 bytes** and back. The program behaves as before, because nothing calls them yet (lesson 09 does). The tests show the result:
@@ -28,7 +28,7 @@ The Clean up applies one new rule (17: raw bytes are `std::byte`, passed as `std
 
 ## Where this fits
 ```
-REPL, Parser, Executor   text → statement → run it       ← 01–05 ✅
+REPL, Parser, Executor   text → statement → run it       ← 01–07 ✅
 Table                    rows in memory                  ← 05 ✅ (pages: 09)
 Row format               Row ⇄ 293 bytes                 ← you are here
 Pager, file              pages of bytes on disk          ← 11–14

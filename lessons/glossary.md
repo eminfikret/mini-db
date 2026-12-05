@@ -34,6 +34,8 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | row number | a row's position in the table, from 0 in insert order (not its id) | 09 |
 | slot | the bytes in a page where one row lives | 09 |
 | capacity | the most rows the table can hold | 09 |
+| invariant | a promise about an object's members that holds whenever outside code can look at it | 10 |
+| interface | the part of a type other code may use | 10 |
 
 ## C++
 | Term | Means | # |
@@ -100,6 +102,13 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | type alias | a second name for an existing type: `using Page = …;` | 09 |
 | `static_assert` | a check while compiling (*static*) that stops the build with a message if false (*assert*) | 09 |
 | `/` and `%` on whole numbers | divide and drop the remainder / the remainder alone (*modulo*) | 09 |
+| `class` | like `struct`, but members are private unless marked; used when the type keeps an invariant | 10 |
+| `public:` / `private:` | access specifiers: the members after them may be used by everyone / only by the type's own member functions | 10 |
+| member function | a function declared inside a type, called on an object with `.`; defined as `Type::name` | 10 |
+| `const` member function | a member function with `const` after its parameters: it promises not to change the object, and it's the only kind callable through a `const&` | 10 |
+| constructor | a member function named like its class, with no return type, that runs when an object is created and makes the invariant true | 10 |
+| member initializer list | `: member_{value}` between a constructor's parameters and its body: gives members their starting values | 10 |
+| `explicit` | on a one-parameter constructor: stops it from silently converting a value into an object (`Table t = 7;`) | 10 |
 
 ## Data structures and algorithms (optional DSA corners)
 | Term | Means | # |
