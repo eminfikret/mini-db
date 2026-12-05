@@ -36,6 +36,10 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | capacity | the most rows the table can hold | 09 |
 | invariant | a promise about an object's members that holds whenever outside code can look at it | 10 |
 | interface | the part of a type other code may use | 10 |
+| durability | the promise that saved data survives the program ending and a restart | 11 |
+| database file | the one file that holds the whole database; here page N lives at byte N × 4096 | 11 |
+| environment failure | something outside the program goes wrong (the file can't be opened, the disk is full, the file is damaged), as opposed to bad input | 11 |
+| damaged file | a database file whose size this program could never have written | 11 |
 
 ## C++
 | Term | Means | # |
@@ -109,6 +113,32 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | constructor | a member function named like its class, with no return type, that runs when an object is created and makes the invariant true | 10 |
 | member initializer list | `: member_{value}` between a constructor's parameters and its body: gives members their starting values | 10 |
 | `explicit` | on a one-parameter constructor: stops it from silently converting a value into an object (`Table t = 7;`) | 10 |
+| `argc` / `argv` | *argument count* (including the program's name) / *argument vector* (the words, `argv[0]` = the program): `main`'s two parameters | 11 |
+| `std::cerr` | *character error*: the standard error stream, for error messages; `>` and `\|` don't take it, and it's never held back | 11 |
+| exception | a failure carried up past every caller until a `catch` takes it | 11 |
+| `throw` | starts an exception: the function stops at once, and so do its callers, until one catches it | 11 |
+| `try` / `catch` | runs a block / takes an exception thrown anywhere inside that block, if the type fits | 11 |
+| `std::exception` | the most general standard exception; every one has `.what()`, its message | 11 |
+| `std::runtime_error` | the standard exception for an error found while the program runs (`<stdexcept>`) | 11 |
+| `std::system_error` | the standard exception for a failed system call: error number + category + your text (`<system_error>`) | 11 |
+| `std::generic_category()` | tells a `std::system_error` that its number is an `errno` value, so it can add the OS's reason to `what()` | 11 |
+| uncaught exception | an exception nobody catches: the program is stopped (abort, exit code 134) with the library's message | 11 |
+| `::name` | a name from the global namespace (not inside any namespace), e.g. `::close`, not a member called `close` | 11 |
+| global namespace | the names that aren't inside any namespace, like every POSIX function | 11 |
+| POSIX | *Portable Operating System Interface*: the standard functions macOS and Linux give programs for files and more | 11 |
+| operating system (OS) | the software that runs programs and owns the files and the disk (macOS, Linux) | 11 |
+| system call | a call that asks the OS to do something (`open`, `pread`, …) | 11 |
+| file descriptor | the small `int` the OS hands out for an open file; `-1` = the call failed | 11 |
+| `open` / `close` | (POSIX) open a file and get its descriptor (`O_RDWR` = read and write, `O_CREAT` = create if missing, mode `0644` = owner reads and writes, others read) / give the descriptor back | 11 |
+| octal | base 8; a number literal starting with `0` (`0644`) is octal | 11 |
+| `.c_str()` | a `std::string` as a *C string* (characters + a zero byte), the form POSIX functions want | 11 |
+| `pread` / `pwrite` | (POSIX) *positioned read / write*: move a number of bytes between memory and a given byte offset of a file | 11 |
+| `fsync` | (POSIX) *file synchronize*: waits until everything written to a file is on the disk | 11 |
+| OS cache | the OS's memory where written bytes wait before it writes them to the disk | 11 |
+| `fstat` / `struct stat` | (POSIX) *file status*: fills a `struct stat` with facts about a file; `st_size` = its size in bytes | 11 |
+| `ssize_t` / `off_t` | (POSIX) *signed size type* (a count, or `-1`) / *offset type* (a byte position in a file); both signed | 11 |
+| `errno` | *error number*: where the OS stores why the last call failed (`EISDIR` = is a directory) | 11 |
+| `std::filesystem::remove` | deletes a file; does nothing if there's none (`<filesystem>`) | 11 |
 
 ## Data structures and algorithms (optional DSA corners)
 | Term | Means | # |
@@ -149,3 +179,10 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `INTERFACE` library | (CMake) a target with no sources that only carries settings for the targets using it (`minidb_warnings`) | 07 |
 | `-Wshadow` / `-Wconversion` / `-Wsign-conversion` / `-Wold-style-cast` / `-Wimplicit-fallthrough` | warn on a name hiding another / a conversion that may lose data / may flip a sign / a C-style cast / a `case` running into the next | 07 |
 | clang-format | the Clang project's formatter; reads `.clang-format`. `-i` rewrites in place, `--dry-run --Werror` only reports | 07 |
+| `testing::TempDir()` | GoogleTest's folder for temporary files, as a string ending in `/` | 11 |
+| `EXPECT_THROW(statement, Type)` | the test fails unless the statement throws an exception of that type | 11 |
+| `set_tests_properties` / `PASS_REGULAR_EXPRESSION` | (CMake) sets a test's properties / the test passes when its output (stdout + stderr) contains the text; the exit code is ignored | 11 |
+| regular expression | a search pattern for text; plain letters match themselves | 11 |
+| `${CMAKE_CURRENT_BINARY_DIR}` | (CMake) the build folder that belongs to the current `CMakeLists.txt` | 11 |
+| shell script | a file of shell commands, run with `sh <file> <arguments…>`; `$1` = its first argument, `name=value` / `$name` = store / read a variable | 11 |
+| `rm -f` / `[ -f file ]` | *remove* a file, with no error if it's missing (*force*) / true when the file exists | 11 |
