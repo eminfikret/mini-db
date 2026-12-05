@@ -7,6 +7,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+add_library(minidb_warnings INTERFACE)
+
+target_compile_options(minidb_warnings INTERFACE 
+    -Wall -Wextra -Wpedantic -Werror
+    -Wshadow -Wconversion -Wsign-conversion
+    -Wold-style-cast -Wimplicit-fallthrough)
+
 add_library(minidb_core
     src/meta_command.cpp 
     src/statement.cpp 
@@ -16,10 +23,9 @@ add_executable(mini-db apps/main.cpp)
 
 target_include_directories(minidb_core PUBLIC include)
 
-target_compile_options(minidb_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
-target_compile_options(mini-db PRIVATE -Wall -Wextra -Wpedantic -Werror)
-
 target_link_libraries(mini-db PRIVATE minidb_core)
+target_link_libraries(mini-db PRIVATE minidb_warnings)
+target_link_libraries(minidb_core PRIVATE minidb_warnings)
 
 include(FetchContent)
 
@@ -38,8 +44,7 @@ add_executable(minidb_tests
     tests/table_test.cpp)
 
 target_link_libraries(minidb_tests PRIVATE minidb_core GTest::gtest_main)
-
-target_compile_options(minidb_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_link_libraries(minidb_tests PRIVATE minidb_warnings)
 
 include(GoogleTest)
 
