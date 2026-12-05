@@ -1,0 +1,7 @@
+db > Unrecognized command '.foo'.
+db > ID must be positive.
+db > Syntax error. Could not parse statement.
+db > String is too long.
+db > Unrecognized keyword at start of 'select x'.
+db > Unrecognized keyword at start of ''.
+db > 

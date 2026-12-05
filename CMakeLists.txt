@@ -30,6 +30,8 @@ FetchContent_Declare(googletest
 
 FetchContent_MakeAvailable(googletest)
 
+enable_testing()
+
 add_executable(minidb_tests 
     tests/statement_test.cpp
     tests/meta_command_test.cpp
@@ -38,3 +40,20 @@ add_executable(minidb_tests
 target_link_libraries(minidb_tests PRIVATE minidb_core GTest::gtest_main)
 
 target_compile_options(minidb_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+include(GoogleTest)
+
+gtest_discover_tests(minidb_tests)
+
+add_test(NAME e2e.empty_table
+        COMMAND sh -c "\"$<TARGET_FILE:mini-db>\" < empty_table.in | diff - empty_table.expected"
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e)
+
+add_test(NAME e2e.insert_and_select
+        COMMAND sh -c "\"$<TARGET_FILE:mini-db>\" < insert_and_select.in | diff - insert_and_select.expected"
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e)
+
+add_test(NAME e2e.errors
+        COMMAND sh -c "\"$<TARGET_FILE:mini-db>\" < errors.in | diff - errors.expected"
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e)
+

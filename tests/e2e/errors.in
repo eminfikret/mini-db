@@ -1,0 +1,7 @@
+.foo
+insert -1 bob bob@example.com
+insert 2 bob
+insert 3 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carol@example.com
+select x
+
+.exit
