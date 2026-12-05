@@ -246,52 +246,77 @@ A pipe's exit code is the last command's, here `diff`'s. If the program crashes,
 **Run all tests:** `ctest --test-dir build --output-on-failure`. `--test-dir` says which build folder; `--output-on-failure` shows a failing test's output (GoogleTest's message or `diff`'s lines).
 
 ### Do
-**Fixed:**
-- The testing block now starts with `enable_testing()`, and after the test program's lines it registers the GoogleTest tests with `gtest_discover_tests(minidb_tests)`.
-- A folder `tests/e2e/` (*end to end*: the whole program, from typed input to printed output) with three cases. Each is a pair of files, `<case>.in` (the input, written by hand) and `<case>.expected` (the exact output):
+Five small sub-steps, each with its own check. The idea behind them: **get the command working in the terminal first, then hand it to CMake.**
 
-  **`empty_table`**: `.in` holds the single line `select`, and no `.exit`, so input simply ends (like Ctrl-D, lesson 01). `.expected`:
-  ```
-  db > Executed.
-  db > 
-  ```
-  **`insert_and_select`**: `.in` is lesson 05's four input lines (two inserts, `select`, `.exit`). `.expected`:
-  ```
-  db > Executed.
-  db > Executed.
-  db > (1, alice, alice@example.com)
-  (2, bob, bob@example.com)
-  Executed.
-  db > 
-  ```
-  **`errors`**: `.in` is these seven lines; the sixth is empty, and the long name is 33 `a`s:
-  ```
-  .foo
-  insert -1 bob bob@example.com
-  insert 2 bob
-  insert 3 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carol@example.com
-  select x
+#### 4a. Hook GoogleTest into CTest
+**Fixed:** the testing block starts with `enable_testing()`, before `add_executable(minidb_tests …)`. After the test program's lines come `include(GoogleTest)`, then `gtest_discover_tests(minidb_tests)`.
 
-  .exit
-  ```
-  `.expected`:
-  ```
-  db > Unrecognized command '.foo'.
-  db > ID must be positive.
-  db > Syntax error. Could not parse statement.
-  db > String is too long.
-  db > Unrecognized keyword at start of 'select x'.
-  db > Unrecognized keyword at start of ''.
-  db > 
-  ```
-  Piped input isn't shown on the screen, so each prompt is followed directly by the answer. Every `.expected` file ends right after the last `db > `, **with no line break**.
-- Record each `.expected` file by running the program with the case's `.in` file as input and its output redirected into the `.expected` file. Then check it against the blocks above, line by line. *Why record, then check:* typing it by hand easily adds a final line break that the program never prints. `tail -c 1 tests/e2e/errors.expected | od -c` must show a space, not `\n` (`tail -c 1` = the last byte; `od -c` shows each byte as a character).
-- One `add_test` per case, named **`e2e.<case>`**, at the end of the testing block. Its command runs `sh -c` with one line: the program, with `<case>.in` as its input, piped into `diff - <case>.expected`. Its working directory is `tests/e2e`.
+✅ Rebuild, then `ctest --test-dir build` ends with `100% tests passed, 0 tests failed out of 23`
+
+#### 4b. One transcript, recorded by hand
+**Fixed:** a folder `tests/e2e/` (*end to end*: the whole program, from typed input to printed output). Each case is a pair of files: `<case>.in` (the input, written by hand, ending with a line break like any text file) and `<case>.expected` (the exact output). The first case is **`empty_table`**: its `.in` holds the single line `select`, and no `.exit`, so input simply ends (like Ctrl-D, lesson 01).
+
+Record `empty_table.expected` in the terminal: run the program with `empty_table.in` as its input (`<`) and its output redirected into `empty_table.expected` (`>`). *Why record instead of typing it:* typing easily adds a final line break that the program never prints.
+
+✅ `cat tests/e2e/empty_table.expected` shows exactly:
+```
+db > Executed.
+db > 
+```
+Piped input isn't shown on the screen, so each prompt is followed directly by the answer, and the file ends right after the last `db > `, **with no line break**: `tail -c 1 tests/e2e/empty_table.expected | od -c` shows a space, not `\n` (`tail -c 1` = the last byte; `od -c` shows each byte as a character).
+
+#### 4c. Compare by hand
+Still in the terminal: run the program with `empty_table.in` as its input, piped (`|`) into `diff - tests/e2e/empty_table.expected`.
+
+✅ It prints nothing, and `echo $?` right after it prints `0` (`$?` = the exit code of the last command)
+
+#### 4d. Hand the command to CMake
+**Fixed:** one `add_test` named **`e2e.empty_table`**, at the end of the testing block. Its command is exactly the line from 4c, with three changes:
+
+| Change | Why |
+|---|---|
+| the whole line goes inside `sh -c "…"` | CTest starts programs directly, without a shell, and only a shell understands `<` and `\|` |
+| `./build/mini-db` becomes `$<TARGET_FILE:mini-db>`, wrapped in `\"…\"` | the program lives somewhere else in each build folder (`build/`, `build-asan/`), and the escaped quotes keep a path with spaces in it as one word. `mini-db` after the colon is the target's name from its `add_executable` line |
+| `WORKING_DIRECTORY` is `${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e`, and the file names lose their folder | the test runs inside that folder, so `empty_table.in` is found as it is |
+
+<details><summary>Hint</summary>CMake writes the finished command into <code>build/CTestTestfile.cmake</code>. Open it and find <code>e2e.empty_table</code>: it should be your line from 4c, with the full path of the program filled in. If the path is empty or wrong, look at the generator expression.</details>
+
+✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 24`
+
+#### 4e. The other two cases
+Repeat 4b–4d for these two. Record each `.expected` file, then check it against the block below, line by line.
+
+**`insert_and_select`**: `.in` is lesson 05's four input lines (two inserts, `select`, `.exit`). `.expected`:
+```
+db > Executed.
+db > Executed.
+db > (1, alice, alice@example.com)
+(2, bob, bob@example.com)
+Executed.
+db > 
+```
+**`errors`**: `.in` is these seven lines; the sixth is empty, and the long name is 33 `a`s:
+```
+.foo
+insert -1 bob bob@example.com
+insert 2 bob
+insert 3 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carol@example.com
+select x
+
+.exit
+```
+`.expected`:
+```
+db > Unrecognized command '.foo'.
+db > ID must be positive.
+db > Syntax error. Could not parse statement.
+db > String is too long.
+db > Unrecognized keyword at start of 'select x'.
+db > Unrecognized keyword at start of ''.
+db > 
+```
 
 **Left to you:** the order of the three `add_test` lines.
-
-<details><summary>Hint 1</summary>With the working directory set to <code>tests/e2e</code>, the shell line can use the short file names.</details>
-<details><summary>Hint 2</summary>The program's path is the generator expression, inside escaped quotes, inside the quoted shell line.</details>
 
 ✅ `ctest --test-dir build --output-on-failure` ends with `100% tests passed, 0 tests failed out of 26` · with `Executed.` changed to `Done.`, `e2e.empty_table` and `e2e.insert_and_select` fail (then change it back)
 
@@ -459,3 +484,6 @@ git diff lesson-06-library..lesson-07-tests
 - [CMake: `FetchContent`](https://cmake.org/cmake/help/latest/module/FetchContent.html) · [`GoogleTest` module](https://cmake.org/cmake/help/latest/module/GoogleTest.html) · [`add_test`](https://cmake.org/cmake/help/latest/command/add_test.html)
 - [Clang: AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html) · [UndefinedBehaviorSanitizer](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html)
 - [clang-format style options](https://clang.llvm.org/docs/ClangFormatStyleOptions.html)
+
+---
+**Version 1.1 (2026-12-05).** Step 4 is split into sub-steps 4a–4e, each with its own check. What gets built is unchanged.
