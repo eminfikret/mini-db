@@ -1,10 +1,10 @@
 #ifndef MINIDB_ROW_HPP
 #define MINIDB_ROW_HPP
 
-#include <string>
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <string>
 
 namespace minidb {
 constexpr std::int64_t max_id = std::numeric_limits<std::uint32_t>::max();

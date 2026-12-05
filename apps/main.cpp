@@ -14,7 +14,7 @@ int main() {
     std::string line{};
     while (std::getline(std::cin, line)) {
         if (line.starts_with('.')) {
-            minidb::MetaCommandResult result =  minidb::do_meta_command(line);
+            minidb::MetaCommandResult result = minidb::do_meta_command(line);
 
             switch (result) {
                 case minidb::MetaCommandResult::Exit:

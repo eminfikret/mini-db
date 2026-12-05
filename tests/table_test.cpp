@@ -24,11 +24,7 @@ TEST(ExecuteStatement, InsertPrintsNothing) {
     minidb::Table table{};
     minidb::Statement statement{
         .type = minidb::StatementType::Insert,
-        .row = {
-            .id = 1,
-            .username = "alice",
-            .email = "alice@x.com"
-        },
+        .row = {.id = 1, .username = "alice", .email = "alice@x.com"},
     };
     std::ostringstream text;
 
@@ -41,19 +37,11 @@ TEST(ExecuteStatement, SelectPrintsRowsInInsertOrder) {
     minidb::Table table{};
     minidb::Statement insert_alice_statement{
         .type = minidb::StatementType::Insert,
-        .row = {
-            .id = 1,
-            .username = "alice",
-            .email = "alice@x.com"
-        },
+        .row = {.id = 1, .username = "alice", .email = "alice@x.com"},
     };
     minidb::Statement insert_bob_statement{
         .type = minidb::StatementType::Insert,
-        .row = {
-            .id = 2,
-            .username = "bob",
-            .email = "bob@x.com"
-        },
+        .row = {.id = 2, .username = "bob", .email = "bob@x.com"},
     };
     std::ostringstream text;
 
@@ -65,10 +53,7 @@ TEST(ExecuteStatement, SelectPrintsRowsInInsertOrder) {
     };
     minidb::execute_statement(table, select_statement, text);
 
-    ASSERT_EQ(
-        text.str(), 
-        "(1, alice, alice@x.com)\n(2, bob, bob@x.com)\n"
-    );
+    ASSERT_EQ(text.str(), "(1, alice, alice@x.com)\n(2, bob, bob@x.com)\n");
 }
 
 TEST(ExecuteStatement, ThousandInsertsAreAllSelected) {
@@ -77,11 +62,9 @@ TEST(ExecuteStatement, ThousandInsertsAreAllSelected) {
     for (std::uint32_t i = 1; i <= 1000; i++) {
         minidb::Statement insert_statement{
             .type = minidb::StatementType::Insert,
-            .row = {
-                .id = i,
-                .username = "user" + std::to_string(i),
-                .email = "user" + std::to_string(i) + "@x.com"
-            },
+            .row = {.id = i,
+                    .username = "user" + std::to_string(i),
+                    .email = "user" + std::to_string(i) + "@x.com"},
         };
 
         minidb::execute_statement(table, insert_statement, text);
@@ -99,7 +82,7 @@ TEST(ExecuteStatement, ThousandInsertsAreAllSelected) {
     while (std::getline(ss, printed_row)) {
         printed_rows.push_back(printed_row);
     }
-    
+
     ASSERT_EQ(printed_rows.size(), 1000u);
     EXPECT_EQ(printed_rows[0], "(1, user1, user1@x.com)");
     EXPECT_EQ(printed_rows[999], "(1000, user1000, user1000@x.com)");

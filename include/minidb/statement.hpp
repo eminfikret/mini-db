@@ -6,23 +6,14 @@
 #include <string>
 
 namespace minidb {
-enum class StatementType { 
-    Insert,
-    Select
-};
+enum class StatementType { Insert, Select };
 
 struct Statement {
     StatementType type;
     Row row;
 };
 
-enum class PrepareOutcome {
-    Success,
-    Unrecognized,
-    SyntaxError,
-    StringTooLong,
-    IdNotPositive
-};
+enum class PrepareOutcome { Success, Unrecognized, SyntaxError, StringTooLong, IdNotPositive };
 
 struct PrepareResult {
     PrepareOutcome outcome;

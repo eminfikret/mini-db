@@ -4,10 +4,7 @@
 #include <string>
 
 namespace minidb {
-enum class MetaCommandResult {
-    Exit,
-    Unrecognized
-};
+enum class MetaCommandResult { Exit, Unrecognized };
 
 [[nodiscard]] MetaCommandResult do_meta_command(const std::string& line);
 } // namespace minidb

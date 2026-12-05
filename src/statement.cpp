@@ -1,7 +1,7 @@
 #include "minidb/statement.hpp"
 
-#include <sstream>
 #include <cstdint>
+#include <sstream>
 
 namespace minidb {
 namespace {
@@ -25,7 +25,7 @@ PrepareResult prepare_insert(std::istringstream& input) {
         result.outcome = PrepareOutcome::IdNotPositive;
         return result;
     }
-    
+
     if (id > max_id) {
         result.outcome = PrepareOutcome::SyntaxError;
         return result;
@@ -40,7 +40,7 @@ PrepareResult prepare_insert(std::istringstream& input) {
         result.outcome = PrepareOutcome::StringTooLong;
         return result;
     }
-    
+
     result.statement.row.id = static_cast<std::uint32_t>(id);
     result.outcome = PrepareOutcome::Success;
     return result;
@@ -68,7 +68,7 @@ PrepareResult prepare_insert(std::istringstream& input) {
         result.statement.type = StatementType::Select;
         return result;
     }
-    
+
     result.outcome = PrepareOutcome::Unrecognized;
     return result;
 }

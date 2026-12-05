@@ -7,15 +7,11 @@
 
 namespace minidb {
 namespace {
-void execute_insert(Table& table, const Row& row) {
-    table.rows.push_back(row);
-}
+void execute_insert(Table& table, const Row& row) { table.rows.push_back(row); }
 
 void execute_select(const Table& table, std::ostream& out) {
     for (const Row& row : table.rows) {
-        out << "(" << row.id << ", " 
-            << row.username << ", "
-            << row.email << ")" << '\n';
+        out << "(" << row.id << ", " << row.username << ", " << row.email << ")" << '\n';
     }
 }
 } // namespace
