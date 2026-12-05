@@ -436,7 +436,17 @@ UBSan then only prints a warning and carries on. The program ends with exit code
 ## Q&A
 Questions asked while building this lesson.
 
-_Added as they come up._
+<details><summary>When do I use <code>ASSERT_…</code> and when <code>EXPECT_…</code>?</summary>
+<code>ASSERT</code> is a gate: when it fails, the test stops right there. Use it for what the next lines depend on, such as "the outcome is a success" before reading the statement, or "there are 1000 lines" before reading line 1000. <code>EXPECT</code> records a failure and carries on, so one run reports every wrong field at once. Use it for the checks that follow the gate.
+</details>
+
+<details><summary>Why does a transcript test need <code>sh -c</code>?</summary>
+CTest starts a program directly, without a shell. <code>&lt;</code> and <code>|</code> are shell features, so without a shell they would reach <code>mini-db</code> as plain text. <code>sh -c "&lt;line&gt;"</code> (<code>-c</code> = <i>command</i>) starts a shell that runs exactly that line and then quits.
+</details>
+
+<details><summary>Why does <code>e2e.errors</code> pass when every line in it is an error?</summary>
+A transcript test doesn't ask "did everything succeed?" but "did the program print exactly this?" The expected output of <code>errors</code> <i>is</i> the error messages. The REPL loop prints the message for a bad line and reads the next one, so every line of the <code>.in</code> file gets its answer. The test fails if a message changes, a bad line is accepted, or the program crashes and its output stops early.
+</details>
 
 ## Compare with the reference code
 ```sh

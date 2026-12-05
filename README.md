@@ -22,6 +22,19 @@ cmake --build build
 ./build/mini-db
 ```
 
+Run the tests (GoogleTest unit tests and golden transcripts):
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+Run the same tests under AddressSanitizer and UndefinedBehaviorSanitizer, in a second build folder:
+```sh
+cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all"
+cmake --build build-asan
+ctest --test-dir build-asan --output-on-failure
+```
+
 ## Goal
 Build, in C++20, a single-file database that stores rows in an on-disk B+tree and answers `INSERT` and `SELECT … WHERE` through a hand-written parser, to learn modern C++ (classes, ownership and RAII, project structure, testing) and how a database stores and finds data.
 
@@ -43,7 +56,7 @@ The 26 lessons ship as **5 releases**. Each release is tagged (`v0.1` … `v1.0`
 | 04 | [Rows](lessons/04-rows.md) | a fixed schema; validating input | fixed-width integers, string streams, `[[nodiscard]]` · clean-up: `constexpr`, `std::numeric_limits`, `static_cast` | ✅ Done |
 | 05 | [In-memory table](lessons/05-in-memory-table.md) | append-only table; `select` = full scan | `std::vector`, references, range-`for` | ✅ Done |
 | 06 | [Library and modules](lessons/06-library-and-modules.md) | layers that only talk to the layer below | headers vs sources, include guards, namespaces (named and unnamed) | ✅ Done |
-| 07 | [Tests](lessons/07-tests.md) | golden transcripts, edge cases | GoogleTest, CTest, sanitizers | Next |
+| 07 | [Tests](lessons/07-tests.md) | golden transcripts, edge cases | GoogleTest, CTest, sanitizers | ✅ Done |
 
 ### v0.2: data survives a restart
 | # | Lesson | Database idea | New C++ | Status |
