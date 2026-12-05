@@ -32,7 +32,8 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(minidb_tests 
     tests/statement_test.cpp
-    tests/meta_command_test.cpp)
+    tests/meta_command_test.cpp
+    tests/table_test.cpp)
 
 target_link_libraries(minidb_tests PRIVATE minidb_core GTest::gtest_main)
 
