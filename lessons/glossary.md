@@ -28,6 +28,12 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | serialize / deserialize | turn a value into a flat sequence of bytes (*serial* = one after another) / rebuild it from them | 08 |
 | round trip | serialize, then deserialize; the result equals the start | 08 |
 | on-disk format | the exact byte layout a database stores | 08 |
+| buffer | a block of bytes set aside to hold data (here the 293 bytes of one row) | 08 |
+| field | one part of a row with a fixed size (id 4 bytes, username 32, email 255) | 08 |
+| offset | how many bytes from the start of a buffer something **begins**; offset 0 is the first byte | 08 |
+| length byte | one byte in front of a text field holding how many of its characters are real text | 08 |
+| filler | the zeros after a text, up to the end of its field | 08 |
+| buffer overflow | writing past the end of a buffer, over whatever lies after it; C and C++ don't check for it by default | 08 |
 | byte order | the order of a number's bytes in memory. **Little-endian** = smallest part first (x86-64, ARM64); **big-endian** = largest first. **Host order** = the machine's own | 08 |
 | page | a fixed-size block of bytes (here 4096) that is read and written as a whole | 09 |
 | unit of I/O | the smallest amount moved between memory and disk at once (I/O = *input/output*) | 09 |
@@ -139,6 +145,27 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `ssize_t` / `off_t` | (POSIX) *signed size type* (a count, or `-1`) / *offset type* (a byte position in a file); both signed | 11 |
 | `errno` | *error number*: where the OS stores why the last call failed (`EISDIR` = is a directory) | 11 |
 | `std::filesystem::remove` | deletes a file; does nothing if there's none (`<filesystem>`) | 11 |
+
+## Standard headers
+`#include <name>` pastes in a file of ready-made names. A header starting with **`c`** is a C header brought into C++: `c` + the C name without `.h` (`stddef.h` → `<cstddef>`).
+
+| Header | The name stands for | Gives you | # |
+|---|---|---|---|
+| `<iostream>` | **i**nput/**o**utput **stream** | `std::cout`, `std::cin`, `std::cerr` | 01 |
+| `<string>` | the type `std::string` | `std::string`, `std::getline` | 01 |
+| `<optional>` | the type `std::optional` | `std::optional` (a value, or nothing) | 03 |
+| `<sstream>` | **s**tring **stream** | `std::istringstream` (read words out of a string), `std::ostringstream` | 04 |
+| `<cstdint>` | **C** **st**andar**d** **int**eger types | `std::uint32_t` and other integers with an exact size | 04 |
+| `<cstddef>` | **C** **st**an**d**ard **def**initions | `std::size_t`, `std::byte` | 04 |
+| `<limits>` | the limits of number types | `std::numeric_limits` (largest and smallest value of a type) | 04 |
+| `<vector>` | the type `std::vector` | `std::vector` (a growable array) | 05 |
+| `<ostream>` | **o**utput **stream** | `std::ostream` (the type of `std::cout`), without the rest of `<iostream>` | 07 |
+| `<gtest/gtest.h>` | **G**oogle **Test** (not standard; `.h` = header) | `TEST`, `ASSERT_EQ`, `EXPECT_EQ` | 07 |
+| `<cstring>` | **C** **string** functions (C's `string.h`) | `std::memcpy`, `std::memset`: raw-byte functions. Not `<string>` | 08 |
+| `<span>` | a span: a stretch of memory | `std::span` (a view of elements side by side) | 08 |
+| `<array>` | the type `std::array` | `std::array` (a fixed-size array) | 08 |
+| `<algorithm>` | the standard algorithms (ready-made loops) | `std::ranges::fill` (set every element of a range to one value) | 08 |
+| `<filesystem>` | the file system | `std::filesystem::remove`, paths | 11 |
 
 ## Data structures and algorithms (optional DSA corners)
 | Term | Means | # |
