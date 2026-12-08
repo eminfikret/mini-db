@@ -47,7 +47,7 @@ PrepareResult prepare_insert(std::istringstream& input) {
 }
 } // namespace
 
-[[nodiscard]] PrepareResult prepare_statement(const std::string& line) {
+PrepareResult prepare_statement(const std::string& line) {
     PrepareResult result{};
 
     std::istringstream input{line};

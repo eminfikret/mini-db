@@ -17,7 +17,8 @@ target_compile_options(minidb_warnings INTERFACE
 add_library(minidb_core
     src/meta_command.cpp 
     src/statement.cpp 
-    src/table.cpp)
+    src/table.cpp
+    src/row_serialization.cpp)
 
 add_executable(mini-db apps/main.cpp)
 
@@ -41,7 +42,8 @@ enable_testing()
 add_executable(minidb_tests 
     tests/statement_test.cpp
     tests/meta_command_test.cpp
-    tests/table_test.cpp)
+    tests/table_test.cpp
+    tests/row_serialization_test.cpp)
 
 target_link_libraries(minidb_tests PRIVATE minidb_core GTest::gtest_main)
 target_link_libraries(minidb_tests PRIVATE minidb_warnings)
