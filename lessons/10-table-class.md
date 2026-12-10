@@ -1,7 +1,5 @@
 # 10. Table as a class
 
-> Lesson v1 (draft, 2026-12-05): written ahead. Re-checked against the real code at the previous lesson's tag before you start it.
-
 ## What you'll build
 The program prints exactly what it printed at the end of lesson 09:
 ```
@@ -102,7 +100,7 @@ void show(const Volume& volume) {
 *Why mark them:* `execute_select` gets the table as `const&` (lesson 05), so everything it calls must promise not to change the table (Core Guidelines **Con.2**: *By default, make member functions `const`*).
 
 ### Do
-**Fixed:**
+**Decided for you:**
 - `Table` becomes a `class`. Its data, both private, with their `{}` starting values (rule 4): **`num_rows_`** and **`pages_`**, lesson 09's two members renamed.
 - Exactly three public member functions:
 
@@ -155,7 +153,7 @@ Timer::Timer(int seconds) : remaining_{seconds} {}
 **`explicit`.** A constructor with one parameter is also a silent conversion: without `explicit`, `Timer t = 30;` compiles and quietly makes a 30-second timer, and so does passing `30` wherever a `Timer` is expected. `explicit` in front of the declaration turns that off. Only `Timer t{30};` still works (Core Guidelines **C.46**: *By default, declare single-argument constructors `explicit`*).
 
 ### Do
-**Fixed:**
+**Decided for you:**
 - `Table` gets exactly one constructor, `explicit`, with one parameter: the most pages the table may hold, a `std::size_t`. It computes the capacity in rows (`rows_per_page` × that limit) into a new private member **`max_rows_`**, in the member initializer list. Its body is empty.
 - `max_rows_` has no `{}` at its declaration (the constructor sets it), and it's declared **first** among the members. *Why first:* members are initialized in declaration order, so the order in the class reads like the order things are set.
 - `insert` compares with `max_rows_`. Lesson 09's `max_rows` constant is **removed**: the capacity now belongs to each table. `rows_per_page` and `max_pages` stay. `max_pages` is now the **program's** capacity: `main` creates its table with it.

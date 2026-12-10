@@ -1,7 +1,5 @@
 # 06. Library and modules
 
-> Lesson v2 (2026-12-02): re-sequenced so every step builds and runs. Frozen once you start it.
-
 ## What you'll build
 The database behaves **exactly** like lesson 05. What changes is how the code is organized:
 ```

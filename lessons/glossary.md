@@ -109,9 +109,13 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `.data()` | the address where a container's, span's or string's elements start | 08 |
 | `reinterpret_cast` | reads memory as if it were another type; reading an object as an unrelated type is undefined behavior, so this project never uses it | 08 |
 | `std::array` | a list with a fixed size that is part of its type; elements live inside the object | 09 |
+| stack | the memory area for the local variables of the running function; given back automatically when the function returns | 09 |
+| heap | the memory area for blocks a program asks for while running, of any size; given back by their owner (`std::vector` keeps its elements here) | 09 |
 | type alias | a second name for an existing type: `using Page = …;` | 09 |
 | `static_assert` | a check while compiling (*static*) that stops the build with a message if false (*assert*) | 09 |
 | `/` and `%` on whole numbers | divide and drop the remainder / the remainder alone (*modulo*) | 09 |
+| `.fill(value)` | a `std::array` member function: sets every element to `value` | 09 |
+| `.front()` / `.back()` | the first / last element of a vector or array | 09 |
 | `class` | like `struct`, but members are private unless marked; used when the type keeps an invariant | 10 |
 | `public:` / `private:` | access specifiers: the members after them may be used by everyone / only by the type's own member functions | 10 |
 | member function | a function declared inside a type, called on an object with `.`; defined as `Type::name` | 10 |

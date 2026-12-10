@@ -1,7 +1,5 @@
 # 08. Row serialization
 
-> Lesson v5 (2026-12-08): every step opens with **Why** and **Done looks like**; Step 3 shows both round-trip rows byte by byte and has its own toy; each explanation links to one page to read more. Same design, names and tests as before.
-
 ## Goal
 Turn a `Row` into exactly **293 bytes**, and those bytes back into the same `Row`. Lesson 09 stores rows in pages of bytes, and lesson 11 writes those pages to a file. Both need rows as bytes, so this lesson builds the translation.
 
@@ -265,14 +263,14 @@ It's the same rule as decimal digits, with 256 in place of 10. In 258 the digit 
 check: 112 × 1 + 17 × 256 + 1 × 65,536 = 112 + 4,352 + 65,536 = 70,000
 ```
 
-| Number | Boxes 0, 1, 2, 3 (your Mac) | Same number, big-endian |
+| Number | Boxes 0, 1, 2, 3 (little-endian, x86-64 and ARM64) | Same number, big-endian |
 |---|---|---|
 | 258 | 2, 1, 0, 0 | 0, 0, 1, 2 |
 | 70,000 | 112, 17, 1, 0 | 0, 1, 17, 112 |
 | 16,909,060 | 4, 3, 2, 1 | 1, 2, 3, 4 |
 | 4,294,967,295 (the largest `std::uint32_t`) | 255, 255, 255, 255 | 255, 255, 255, 255 |
 
-**Why the smallest part comes first:** that's the order your machine keeps numbers in memory, called **little-endian** ("little end first"). Every x86-64 and ARM64 machine (your Mac too) does it this way, and `std::memcpy` copies the bytes exactly as they sit in memory. The other order, **big-endian** ("big end first", the last column), puts the largest part in box 0. It's how we write decimal numbers, and it's used in network messages and some file formats. The same 4 boxes then mean a different number, so a file written on one kind of machine reads wrong on the other (lesson 16 fixes this by choosing one order for the file; more: [Wikipedia: Endianness](https://en.wikipedia.org/wiki/Endianness)).
+**Why the smallest part comes first:** that's the order your machine keeps numbers in memory, called **little-endian** ("little end first"). Every x86-64 and ARM64 machine (almost every desktop, laptop and phone) does it this way, and `std::memcpy` copies the bytes exactly as they sit in memory. The other order, **big-endian** ("big end first", the last column), puts the largest part in box 0. It's how we write decimal numbers, and it's used in network messages and some file formats. The same 4 boxes then mean a different number, so a file written on one kind of machine reads wrong on the other (lesson 16 fixes this by choosing one order for the file; more: [Wikipedia: Endianness](https://en.wikipedia.org/wiki/Endianness)).
 
 <details><summary>Check: which values go in boxes 0–3 for the id 300?</summary>
 

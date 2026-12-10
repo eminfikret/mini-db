@@ -1,7 +1,5 @@
 # 07. Tests
 
-> Lesson v1 (draft, 2026-12-02): written ahead. Re-checked against the real code at the previous lesson's tag before you start it.
-
 ## What you'll build
 The database behaves exactly as in lesson 06. What's new is one command that checks all of it, in two builds:
 ```

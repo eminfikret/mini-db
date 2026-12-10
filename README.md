@@ -48,50 +48,50 @@ Every lesson ends with a **Clean up** section: with the new tools, the earlier c
 The 26 lessons ship as **5 releases**. Each release is tagged (`v0.1` … `v1.0`) and is a natural place to stop.
 
 ### v0.1: a tested in-memory database
-| # | Lesson | Database idea | New C++ | Status |
-|---|---|---|---|---|
-| 01 | [REPL + CMake](lessons/01-repl-and-cmake.md) | the REPL (Read–Eval–Print Loop) is how you talk to a database | `std::string`, `std::getline`, `main`, CMake | ✅ Done |
-| 02 | [Meta-commands](lessons/02-meta-commands.md) | commands for the program vs requests about data | functions, `enum class`, `switch` | ✅ Done |
-| 03 | [Statements](lessons/03-statements.md) | parse once, execute later | `struct`, `{}` initialization, `std::optional` | ✅ Done |
-| 04 | [Rows](lessons/04-rows.md) | a fixed schema; validating input | fixed-width integers, string streams, `[[nodiscard]]` · clean-up: `constexpr`, `std::numeric_limits`, `static_cast` | ✅ Done |
-| 05 | [In-memory table](lessons/05-in-memory-table.md) | append-only table; `select` = full scan | `std::vector`, references, range-`for` | ✅ Done |
-| 06 | [Library and modules](lessons/06-library-and-modules.md) | layers that only talk to the layer below | headers vs sources, include guards, namespaces (named and unnamed) | ✅ Done |
-| 07 | [Tests](lessons/07-tests.md) | golden transcripts, edge cases | GoogleTest, CTest, sanitizers | ✅ Done |
+| # | Lesson | Database idea | New C++ |
+|---|---|---|---|
+| 01 | [REPL + CMake](lessons/01-repl-and-cmake.md) | the REPL (Read–Eval–Print Loop) is how you talk to a database | `std::string`, `std::getline`, `main`, CMake |
+| 02 | [Meta-commands](lessons/02-meta-commands.md) | commands for the program vs requests about data | functions, `enum class`, `switch` |
+| 03 | [Statements](lessons/03-statements.md) | parse once, execute later | `struct`, `{}` initialization, `std::optional` |
+| 04 | [Rows](lessons/04-rows.md) | a fixed schema; validating input | fixed-width integers, string streams, `[[nodiscard]]` · clean-up: `constexpr`, `std::numeric_limits`, `static_cast` |
+| 05 | [In-memory table](lessons/05-in-memory-table.md) | append-only table; `select` = full scan | `std::vector`, references, range-`for` |
+| 06 | [Library and modules](lessons/06-library-and-modules.md) | layers that only talk to the layer below | headers vs sources, include guards, namespaces (named and unnamed) |
+| 07 | [Tests](lessons/07-tests.md) | golden transcripts, edge cases | GoogleTest, CTest, sanitizers |
 
 ### v0.2: data survives a restart
-| # | Lesson | Database idea | New C++ | Status |
-|---|---|---|---|---|
-| 08 | [Row serialization](lessons/08-row-serialization.md) | on-disk row format | `std::byte`, `std::span`, `std::memcpy` | Planned |
-| 09 | [Pages](lessons/09-pages.md) | the page is the unit of disk I/O | `static_assert`, type aliases, `std::array` with `constexpr` sizes | Planned |
-| 10 | [Table as a class](lessons/10-table-class.md) | storage invariants | `class`, `private`, constructors, `const` member functions | Planned |
-| 11 | [Persistence](lessons/11-persistence.md) | page N lives at byte N × 4096 | `argc`/`argv`, file descriptors, exceptions | Planned |
-| 12 | Save on every exit | flush before close, on every path | destructors, RAII, `noexcept` | Planned |
-| 13 | One owner per file | a resource has exactly one owner | move-only types, `std::move`, rule of five | Planned |
-| 14 | Pager | page cache, cache miss, dirty page | `std::unique_ptr`, rule of zero | Planned |
-| 15 | Cursor | a position in a table | pointers, `nullptr` | Planned |
+| # | Lesson | Database idea | New C++ |
+|---|---|---|---|
+| 08 | [Row serialization](lessons/08-row-serialization.md) | on-disk row format | `std::byte`, `std::span`, `std::memcpy` |
+| 09 | [Pages](lessons/09-pages.md) | the page is the unit of disk I/O | `static_assert`, type aliases, `std::array` with `constexpr` sizes |
+| 10 | [Table as a class](lessons/10-table-class.md) | storage invariants | `class`, `private`, constructors, `const` member functions |
+| 11 | [Persistence](lessons/11-persistence.md) | page N lives at byte N × 4096 | `argc`/`argv`, file descriptors, exceptions |
+| 12 | Save on every exit | flush before close, on every path | destructors, RAII, `noexcept` |
+| 13 | One owner per file | a resource has exactly one owner | move-only types, `std::move`, rule of five |
+| 14 | Pager | page cache, cache miss, dirty page | `std::unique_ptr`, rule of zero |
+| 15 | Cursor | a position in a table | pointers, `nullptr` |
 
 ### v0.3: a B+tree with two levels
-| # | Lesson | Database idea | New C++ | Status |
-|---|---|---|---|---|
-| 16 | Leaf node | B-tree vs B+tree, node = page | bit shifts and masks, a view class over bytes | Planned |
-| 17 | Sorted keys | binary search, duplicate keys | `std::memmove`, lambdas | Planned |
-| 18 | Leaf split | split, new root, internal node format | `assert`, recursion | Planned |
-| 19 | Search | descend from the root | `std::map`, `<random>` | Planned |
-| 20 | Scan across leaves | next-leaf pointer, range scan | operator overloading, `begin()`/`end()` | Planned |
+| # | Lesson | Database idea | New C++ |
+|---|---|---|---|
+| 16 | Leaf node | B-tree vs B+tree, node = page | bit shifts and masks, a view class over bytes |
+| 17 | Sorted keys | binary search, duplicate keys | `std::memmove`, lambdas |
+| 18 | Leaf split | split, new root, internal node format | `assert`, recursion |
+| 19 | Search | descend from the root | `std::map`, `<random>` |
+| 20 | Scan across leaves | next-leaf pointer, range scan | operator overloading, `begin()`/`end()` |
 
 ### v0.4: a tree of any height
-| # | Lesson | Database idea | New C++ | Status |
-|---|---|---|---|---|
-| 21 | Parent update | separator keys | — (database-only lesson) | Planned |
-| 22 | Internal split | the tree grows taller | — (database-only lesson) | Planned |
+| # | Lesson | Database idea | New C++ |
+|---|---|---|---|
+| 21 | Parent update | separator keys | — (database-only lesson) |
+| 22 | Internal split | the tree grows taller | — (database-only lesson) |
 
 ### v1.0: it speaks SQL
-| # | Lesson | Database idea | New C++ | Status |
-|---|---|---|---|---|
-| 23 | Tokenizer | lexical analysis | `std::string_view`, lifetimes, dangling | Planned |
-| 24 | Parser | grammar, recursive descent, AST (Abstract Syntax Tree) | `std::variant`, `std::visit`, custom exceptions | Planned |
-| 25 | WHERE | predicates, operator precedence | recursive types with `std::unique_ptr` | Planned |
-| 26 | Executor | iterator ("Volcano") model, point lookup by id | abstract classes, `virtual`, `override` | Planned |
+| # | Lesson | Database idea | New C++ |
+|---|---|---|---|
+| 23 | Tokenizer | lexical analysis | `std::string_view`, lifetimes, dangling |
+| 24 | Parser | grammar, recursive descent, AST (Abstract Syntax Tree) | `std::variant`, `std::visit`, custom exceptions |
+| 25 | WHERE | predicates, operator precedence | recursive types with `std::unique_ptr` |
+| 26 | Executor | iterator ("Volcano") model, point lookup by id | abstract classes, `virtual`, `override` |
 
 **At v1.0 you can use:** `INSERT INTO users VALUES (…)` and `SELECT … FROM users WHERE …`, on one table (`id`, `username`, `email`) stored in a B+tree on disk.
 

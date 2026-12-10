@@ -1,7 +1,5 @@
 # 11. Persistence
 
-> Lesson v1 (draft, 2026-12-05): written ahead. Re-checked against the real code at the previous lesson's tag before you start it.
-
 ## What you'll build
 The program now takes the name of a database file, and the rows are still there after a restart (they're saved on `.exit`):
 ```
@@ -144,7 +142,7 @@ void make_album() {
 `EXPECT_THROW` is a macro, and a macro splits its arguments at every comma that isn't inside `( )`. When the statement has a comma inside `{ }`, put an extra pair of parentheses around the statement. Without them: `too many arguments provided to function-like macro invocation`.
 
 ### Do
-**Fixed:** a new header `include/minidb/file.hpp` and source file `src/file.cpp` (added to `minidb_core`), with one `class File` in `namespace minidb`. Its only data member is the file descriptor **`fd_`** (an `int`, private). Its public member functions:
+**Decided for you:** a new header `include/minidb/file.hpp` and source file `src/file.cpp` (added to `minidb_core`), with one `class File` in `namespace minidb`. Its only data member is the file descriptor **`fd_`** (an `int`, private). Its public member functions:
 
 | Member function | Gets | Returns | Does | `const`? |
 |---|---|---|---|---|
@@ -252,7 +250,7 @@ rm -f "$database"
 The script's exit code is `diff`'s: `0` when the output matches.
 
 ### Do
-**Fixed:**
+**Decided for you:**
 - `main` gets `argc` and `argv`. With anything but exactly one argument, it prints `Usage: mini-db <database file>` to `std::cerr` and returns `1`. Otherwise it turns `argv[1]` into a `std::string` and passes it on. *Why the exact text:* `e2e.usage` checks it.
 - The REPL loop moves out of `main` into a new helper, **`run_session`**, in `main.cpp`'s unnamed namespace next to `run_statement` (which stays). It gets the database path (`const std::string&`), creates the table with it and `max_pages`, then prints the prompts and runs the loop. On `.exit` it returns. `main` now only checks the argument, calls `run_session`, and returns `0` (rule 3). *Why now:* Step 4 wraps the session in a `try`, and the loop inside a `try` inside `main` would go past rule 7's nesting limit.
 - The table is created **before** the first prompt. *Why:* a session that can't open its file shouldn't print `db > `.
@@ -308,7 +306,7 @@ rows = (size / 4096) × 13 + (size % 4096) / 293
 A size this program can't write means the file is **damaged**, or isn't a database file at all: a remainder (`size % 4096`) that isn't a whole number of rows, such as a 100-byte file, or more rows than the table's capacity.
 
 ### Do
-**Fixed:**
+**Decided for you:**
 - **Open = load.** `num_rows_` loses its `{0}`. The constructor computes it in the member initializer list, from the file's size with the formula above, using a helper in `table.cpp`'s unnamed namespace. For a damaged file, that helper throws `std::runtime_error` with the message `damaged database file '<path>'`. Then the constructor's body reads every page the rows need, each into a new page at the end of `pages_`, from its place in the file. *Why in the initializer list:* lesson 10's **C.49**. The members' order, `max_rows_`, `file_`, `num_rows_`, `pages_`, is now the order things happen: capacity, open, count, read.
 - **Close = save.** A new public member function, **`close`** (no parameters, returns nothing, not `const`), writes every page at its place in the file, then `sync`s and closes the file.
 - Load and save move exactly the **bytes in use** of each page: the whole page, or, for the last page, up to the end of its last row. That rule is written **once**, in a helper in the unnamed namespace, and both use it (rule 12). *Why exactly those bytes:* the file's size must keep telling the row count.
@@ -398,7 +396,7 @@ No album: cannot create 'photos': File exists
 - **Catch only where you can act** (Core Guidelines **E.17**: *Don't try to catch every exception in every function*). In this program, the only thing to do about a database that can't be used is to tell the person and stop, and only `main` can do that. The code in between lets exceptions pass through.
 
 ### Do
-**Fixed:**
+**Decided for you:**
 - `main` wraps the call to `run_session`, and only that call, in one `try`. Its one `catch` takes `const std::exception&`, prints `Error: ` and the exception's `what()` to `std::cerr`, and returns `1`. *Why only that call:* the `try` shows exactly what can fail.
 
 | Situation | Prints, to `std::cerr` | Exit code |
