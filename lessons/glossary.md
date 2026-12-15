@@ -41,7 +41,8 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | slot | the bytes in a page where one row lives | 09 |
 | capacity | the most rows the table can hold | 09 |
 | invariant | a promise about an object's members that holds whenever outside code can look at it | 10 |
-| interface | the part of a type other code may use | 10 |
+| interface | the part of a type that other code may use | 10 |
+| precondition | what must be true before a function is called, for example "this row exists" | 10 |
 | durability | the promise that saved data survives the program ending and a restart | 11 |
 | database file | the one file that holds the whole database; here page N lives at byte N × 4096 | 11 |
 | environment failure | something outside the program goes wrong (the file can't be opened, the disk is full, the file is damaged), as opposed to bad input | 11 |
@@ -123,6 +124,7 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | constructor | a member function named like its class, with no return type, that runs when an object is created and makes the invariant true | 10 |
 | member initializer list | `: member_{value}` between a constructor's parameters and its body: gives members their starting values | 10 |
 | `explicit` | on a one-parameter constructor: stops it from silently converting a value into an object (`Table t = 7;`) | 10 |
+| `assert(condition)` | (macro) checks a condition while the program runs; if it's false, prints the condition and the line and stops. For a programmer's mistake, not a user's. Switched off when `NDEBUG` (*no debug*) is defined | 10 |
 | `argc` / `argv` | *argument count* (including the program's name) / *argument vector* (the words, `argv[0]` = the program): `main`'s two parameters | 11 |
 | `std::cerr` | *character error*: the standard error stream, for error messages; `>` and `\|` don't take it, and it's never held back | 11 |
 | exception | a failure carried up past every caller until a `catch` takes it | 11 |
@@ -166,6 +168,7 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `<ostream>` | **o**utput **stream** | `std::ostream` (the type of `std::cout`), without the rest of `<iostream>` | 07 |
 | `<gtest/gtest.h>` | **G**oogle **Test** (not standard; `.h` = header) | `TEST`, `ASSERT_EQ`, `EXPECT_EQ` | 07 |
 | `<cstring>` | **C** **string** functions (C's `string.h`) | `std::memcpy`, `std::memset`: raw-byte functions. Not `<string>` | 08 |
+| `<cassert>` | **C** **assert** (C's `assert.h`) | `assert` (a macro, so no `std::`) | 10 |
 | `<span>` | a span: a stretch of memory | `std::span` (a view of elements side by side) | 08 |
 | `<array>` | the type `std::array` | `std::array` (a fixed-size array) | 08 |
 | `<algorithm>` | the standard algorithms (ready-made loops) | `std::ranges::fill` (set every element of a range to one value) | 08 |

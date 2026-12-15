@@ -384,26 +384,49 @@ page + offset + row_size ──▶ the slot (293 bytes)
 
 **3a. The page-boundary test, written first**
 
-*Why:* the test pins what must be true once the table keeps pages: rows survive the step into a second page. It is written before the change, so it can't build until 3b adds `pages`. That is expected.
+*Why:* this test states what must be true once the table keeps pages: rows survive the step into a second page.
 
-*You end with:* a test that does this, at the end of `tests/table_test.cpp`:
-```
-1. insert the row (1, a, a@x.com)  rows_per_page times     ← fills page 0
-2. insert the row (2, b, b@x.com)  once                    ← row number 13
-3. select
-4. checks:  EXPECT_EQ  table.pages.size() is 2u
-            ASSERT_EQ  the select printed rows_per_page + 1 lines
-            EXPECT_EQ  first line "(1, a, a@x.com)"
-            EXPECT_EQ  last line "(2, b, b@x.com)"
-```
-*Why these values:* the job is a behavior that must hold whatever `rows_per_page` is (one more row than a page holds goes to a new page), so the count uses the named constant (rule 15). The ids may repeat: the table stores rows by position, and unique ids come in lesson 17, the second B+tree lesson (the B+tree starts in 16). The one different row stands out: if it landed on top of row 0, the first line would read `(2, b, b@x.com)`. The `2` is no limit: one page plus one row needs exactly two pages, at any page size.
+*You end with:* one helper and one new test in `tests/table_test.cpp`. Then the build stops on purpose, because the test uses `pages`, which only exists after 3b.
 
-1. **A helper `split_lines`**, in an unnamed namespace at the top of `table_test.cpp`, `[[nodiscard]]`: it gets the printed text (`const std::string&`) and returns its lines as a `std::vector<std::string>`. *Why:* `ThousandInsertsAreAllSelected` already splits text into lines, and this test and Step 4's need the same. Move that loop into the helper and let `ThousandInsertsAreAllSelected` call it. *Trap:* none of the 30 tests may change result.
+**Job 1: the helper `split_lines`**
+- *Where:* `tests/table_test.cpp`, in an unnamed namespace at the top.
+- *What it does:* it gets the printed text (`const std::string&`) and returns its lines as a `std::vector<std::string>`. It is `[[nodiscard]]`.
+- *Where its code comes from:* `ThousandInsertsAreAllSelected` already splits text into lines. Move that loop into the helper, and let that test call the helper.
+- *Why:* this test and Step 4's need the same splitting (rule 12: one place).
+- *Trap:* if any of the 30 tests changes result, the move changed what the code does.
 
-   ✅ (before job 2) zero warnings · `ctest --test-dir build --output-on-failure` → `100% tests passed out of 30`
-2. **The test `ExecuteStatement.RowsCrossThePageBoundary`**, as in the picture. *Tool:* a `for` loop with a `std::size_t` counter, statements built like the existing tests, `ASSERT_EQ` on the line count, because reading `.front()` or `.back()` of an empty vector is undefined behavior (lesson 07's gate), and `EXPECT_EQ` for the other three checks, so one run reports all of them. `.front()` and `.back()` are the first and last element of a vector. Write the page count as `2u`, like `1000u` in `ThousandInsertsAreAllSelected`: `.size()` is unsigned. Include `<cstddef>` for `std::size_t`.
+✅ zero warnings · `ctest --test-dir build --output-on-failure` → `100% tests passed out of 30`
 
-✅ (after job 2) The build stops with `no member named 'pages' in 'minidb::Table'`. *Expected:* `pages` comes in 3b.
+**Job 2: the test `ExecuteStatement.RowsCrossThePageBoundary`**
+- *Where:* the end of `tests/table_test.cpp`. Include `<cstddef>`, for `std::size_t`.
+
+Setup:
+1. An empty `Table` and an output string stream, like the other tests.
+2. Three statements, each made once, as a `const minidb::Statement`:
+   - insert `(1, a, a@x.com)`
+   - insert `(2, b, b@x.com)`
+   - select
+
+Action:
+
+3. Run the first insert `rows_per_page` times, with a `for` loop that counts with a `std::size_t`. Page 0 is now full.
+4. Run the second insert once. It is row number 13, so it starts page 1.
+5. Run the select, then split what it printed with `split_lines`.
+
+Checks, in this order. `.front()` and `.back()` give a vector's first and last element.
+
+| # | Check | Expected | Macro | Why |
+|---|---|---|---|---|
+| 1 | `table.pages.size()` | `2u` | `EXPECT_EQ` | one full page plus one row needs exactly two pages |
+| 2 | how many lines | `rows_per_page + 1` | `ASSERT_EQ` | checks 3 and 4 read the first and last line. With no lines, that is undefined behavior, so the test stops here (lesson 07's gate) |
+| 3 | the first line, `.front()` | `"(1, a, a@x.com)"` | `EXPECT_EQ` | if row 13 had landed on top of row 0, this would read `(2, b, b@x.com)` |
+| 4 | the last line, `.back()` | `"(2, b, b@x.com)"` | `EXPECT_EQ` | the row on page 1 comes back |
+
+- *`2u`, not `2`:* `.size()` is unsigned, and the `u` makes the 2 unsigned too, like `1000u` in `ThousandInsertsAreAllSelected`.
+- *`rows_per_page`, not 13:* the test checks a behavior that must hold at any page size, so it uses the named constant (rule 15). The `2` is no limit: one page plus one row is two pages at any page size.
+- *The ids repeat on purpose:* the table stores rows by position. Unique ids come in lesson 17.
+
+✅ The build stops with `no member named 'pages' in 'minidb::Table'`. That is the goal of 3a: `pages` arrives in 3b.
 
 <details><summary>3a, hint</summary>The two insert statements and the select statement are made once, before the loop, as <code>const minidb::Statement</code>. The loop only calls <code>execute_statement</code>.</details>
 
@@ -411,25 +434,44 @@ page + offset + row_size ──▶ the slot (293 bytes)
 
 *Why:* this is the change itself: insert writes bytes into a slot, select reads them back.
 
-*You end with:* the same printed output as before, from bytes in pages.
+*You end with:* the same printed output as before, now read from bytes in pages, and the new test passing.
 
-1. **`table.hpp` → `Table`: replace `rows`** with the two members. `table.hpp` no longer uses `Row`, so it drops `row.hpp` and includes `<cstddef>` (rule 10). *Trap:* until jobs 2 and 3 are done, the build stops with `no member named 'rows' in 'minidb::Table'`. That's expected.
-2. **`table.cpp` → the two helpers, then `execute_insert` (replace its body).** What insert does, in this order:
-   1. Its row number is `num_rows`: the next free position.
-   2. If that row's page doesn't exist yet (its page number equals `pages.size()`), add a new, all-zero page at the end.
-   3. Serialize the row into its slot.
-   4. Add 1 to `num_rows`.
+**Job 1: `Table` gets its two members**
+- *Where:* `include/minidb/table.hpp`, the struct `Table`.
+- *What:* replace `rows` with `num_rows` and `pages`, as decided above.
+- *Includes:* `table.hpp` no longer uses `Row`, so it drops `row.hpp`, and it needs `<cstddef>` (rule 10).
+- *Trap:* until jobs 2 and 3 are done, the build stops with `no member named 'rows' in 'minidb::Table'`. That's expected.
 
-   Three inserts, traced:
+**Job 2: the two helpers, then insert**
+- *Where:* `src/table.cpp`. The two helpers go in the unnamed namespace; then replace the body of `execute_insert`.
+- *Includes:* add `page.hpp`, `row_serialization.hpp`, `<cstddef>` and `<span>`, and keep the others (rule 10).
+- *What insert does,* in this order:
+  1. Its row number is `num_rows`: the next free position.
+  2. If that row's page doesn't exist yet (its page number equals `pages.size()`), add a new, all-zero page at the end.
+  3. Serialize the row into its slot.
+  4. Add 1 to `num_rows`.
 
-   | Table before | Row number | Page number | `pages.size()` | Add a page? | Byte offset | Table after |
-   |---|---|---|---|---|---|---|
-   | empty | 0 | 0 | 0 | yes (0 = 0) | 0 | 1 row, 1 page |
-   | 1 row | 1 | 0 | 1 | no | 293 | 2 rows, 1 page |
-   | 13 rows | 13 | 1 | 1 | yes (1 = 1) | 0 | 14 rows, 2 pages |
+  Three inserts, traced:
 
-   `table.cpp` now also includes `page.hpp`, `row_serialization.hpp`, `<cstddef>` and `<span>`, and keeps its other includes (rule 10). *Tool:* `push_back` (lesson 05) of `Page{}` (all zeros); the slot from the Know box. *Traps:* if tests crash with `SegFault` (and `build-asan` says `runtime error: reference binding to null pointer of type 'std::array<std::byte, 4096>'`), the page was used before it was added. If a select prints `(0, , )`, the row went into the whole page instead of its slot: `serialize_row` zeroed the page, then wrote at offset 0. Give `.subspan` its count too: without `row_size`, the slot runs to the end of the page.
-3. **`table.cpp` → `execute_select` (replace its body):** for every row number from 0 while it is below `num_rows`: find its page (read-only) and its slot, deserialize the slot, and print the row exactly as before. A table with 14 rows reads row numbers 0 to 13: page 0's slots 0–12, then page 1's slot 0. *Traps:* if you see `binding reference of type 'array<...>' to value of type 'const array<...>' drops 'const' qualifier`, select took a `Page&` from its `const` table: it needs a `const Page&`. If `RowsCrossThePageBoundary` prints `table.pages.size()` `Which is: 13`, `/` and `%` are swapped in the helpers.
+  | Table before | Row number | Page number | `pages.size()` | Add a page? | Byte offset | Table after |
+  |---|---|---|---|---|---|---|
+  | empty | 0 | 0 | 0 | yes (0 = 0) | 0 | 1 row, 1 page |
+  | 1 row | 1 | 0 | 1 | no | 293 | 2 rows, 1 page |
+  | 13 rows | 13 | 1 | 1 | yes (1 = 1) | 0 | 14 rows, 2 pages |
+
+- *Tool:* `push_back` (lesson 05) of `Page{}` adds an all-zero page. The slot comes from the Know box "a slot is a smaller view of one page".
+- *Trap 1:* tests crash with `SegFault`, and `build-asan` says `runtime error: reference binding to null pointer of type 'std::array<std::byte, 4096>'`. The page was used before it was added.
+- *Trap 2:* a select prints `(0, , )`. The row went into the whole page instead of its slot: `serialize_row` zeroed the page, then wrote at offset 0. Give `.subspan` its count, `row_size`; without it, the slot runs to the end of the page.
+
+**Job 3: select**
+- *Where:* `src/table.cpp`, replace the body of `execute_select`.
+- *What select does,* for every row number from 0 while it is below `num_rows`:
+  1. find its page, read-only (a `const Page&`);
+  2. cut out its slot;
+  3. deserialize the slot and print the row exactly as before.
+- *Example:* a table with 14 rows reads row numbers 0 to 13: page 0's slots 0–12, then page 1's slot 0.
+- *Trap 1:* `binding reference of type 'array<...>' to value of type 'const array<...>' drops 'const' qualifier`. Select took a `Page&` from its `const` table; it needs a `const Page&`.
+- *Trap 2:* `RowsCrossThePageBoundary` reports `table.pages.size()` with `Which is: 13`. `/` and `%` are swapped in the helpers.
 
 ✅ `ctest --test-dir build --output-on-failure` → `100% tests passed out of 31`, and the same in `build-asan`
 

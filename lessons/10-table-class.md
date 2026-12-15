@@ -1,215 +1,443 @@
 # 10. Table as a class
 
-## What you'll build
-The program prints exactly what it printed at the end of lesson 09:
-```
-db > insert 1 alice alice@example.com
-Executed.
-db > select
-(1, alice, alice@example.com)
-Executed.
-```
-What changes is what **other code is allowed to do** with a table. At the end, a line like `table.num_rows_ = 5000;` doesn't compile anymore, and `ctest` still ends with `100% tests passed out of 33`.
+## Goal
+Only the table's own functions can change the table's data. Today any code can set `num_rows` or touch `pages` and silently lose rows. Lesson 11 saves these pages to a file, so a broken table would then be a broken file.
 
-**New in this lesson:** `class` with `private` members · constructors (member initializer list, `explicit`) · `const` member functions
+The program prints exactly what it printed before, and `ctest` still ends with `100% tests passed out of 33`. What's new is what the compiler refuses:
+```
+error: 'num_rows_' is a private member of 'minidb::Table'
+```
+(Error messages in this lesson are Clang's. GCC, another compiler, words them differently.)
 
+**New in this lesson:** `class` with `private` members · `const` member functions · constructors (with `explicit`) · *clean-up tool:* `assert`
+
+**Builds on:** `enum class` outcomes and `[[nodiscard]]` (lesson 04) · passing by `&` and `const&` (05) · declarations in the header, definitions in the source file, unnamed namespaces (06) · GoogleTest and `-Wshadow` (07) · `Page`, `page_number`, `byte_offset`, `ExecuteOutcome` (09).
+
+## Where the rows are protected: now and later
+| Lesson | Who can change the table's pages |
+|---|---|
+| 09 | any code that has the table |
+| **10 (this one)** | only the functions that belong to `Table` |
+| 11 | the same functions, which then also read the pages from a file and write them back |
+
+## Words
 | Word | Means |
 |---|---|
-| **invariant** | a promise about an object's members that holds whenever outside code can look at it. The table's: it never holds more rows than its capacity, and its pages are exactly the pages its rows need |
-| **interface** | the part of a type other code may use. Everything else is the type's own business |
+| **invariant** | a promise about an object's data that holds whenever other code can look at it. *Invariant* = "doesn't vary" |
+| **interface** | the part of a type that other code may use |
+| **precondition** | what must be true **before** a function is called, for example "this row exists" |
 
-## Where this fits
-```
-REPL, Parser, Executor   text → statement → run it            ← 01–07 ✅
-Row format               Row ⇄ 293 bytes                      ← 08 ✅
-Table                    rows in pages, behind an interface    ← you are here
-Pager, file              pages on disk                         ← 11–14
-```
+The table's invariant has two parts:
+- `num_rows_` is never more than the table's capacity.
+- `pages_` holds exactly the pages those rows need: no page for 0 rows, one for 1 to 13 rows, two for 14.
 
 ## How the pieces connect (end of this lesson)
 ```
-table.hpp
-  rows_per_page, max_pages      (lesson 09; max_pages is now the program's capacity)
-  class Table
-    public    constructor(page limit) · insert · num_rows · row_at    ← the only way in
-    private   max_rows_ · num_rows_ · pages_                          ← only Table's own functions touch these
-  execute_statement ──uses only the public part──▶ Table
-
-main:   creates its table with max_pages
-tests:  create tables with whatever page limit they need
+main.cpp, tests
+   │  create a table with a page limit, then call execute_statement
+   ▼
+execute_statement ── insert ──▶ table.insert(row)
+                  └─ select ──▶ execute_select ──▶ table.num_rows()
+                                               ──▶ table.row_at(row number)
+   ─────────────── only the functions below may touch the data ───────────────
+class Table
+   public:    constructor · insert · num_rows · row_at
+   private:   max_rows_ · num_rows_ · pages_
 ```
 
 ---
 
 ## Step 1: Private data
 
-**Try this first:** add a throwaway test to `tests/table_test.cpp`: make a table, set its `num_rows` to `5000` directly, then run a select through `execute_statement` and check that the outcome is `Success`. Build both folders and run `ctest` in each:
+**Why:** when only a few functions can change the data, only those few functions can break it.
 
-| Folder | What happens |
-|---|---|
-| `build` | the test crashes; CTest reports `SegFault` |
-| `build-asan` | UBSan stops with `runtime error: reference binding to null pointer` |
+**Done looks like:** 33 tests pass as before, but a line like `table.num_rows_ = 0;` outside the table stops the build:
+```
+Table before (lesson 09)          Table after (this step)
+  struct: everyone may use          public:   insert · num_rows · row_at
+    num_rows                        private:  num_rows_
+    pages                                     pages_
+```
 
-The table now claims 5000 rows but owns no pages, so select reads pages that don't exist. Nothing stopped a test, or any other code, from breaking the table's invariant. Delete the throwaway test.
-
-### Know
-**`class`** declares a type exactly like `struct`, with one difference: its members are **private** unless marked otherwise. Two labels (*access specifiers*) set who may use the members that follow:
-
-| Label | Who may use the members after it |
-|---|---|
-| `public:` | everyone |
-| `private:` | only the type's own member functions |
-
-**A member function** is a function declared inside the type. It's called on an object with `.`, and it may use that object's private members by their plain names:
+**Try this first:** in `tests/table_test.cpp`, find `SelectPrintsRowsInInsertOrder`. Between the insert of alice and the insert of bob, add this line:
 ```cpp
+table.num_rows = 0;
+```
+Predict what select prints at the end, then build and run `ctest --test-dir build --output-on-failure`.
+<details><summary>Answer</summary>
+
+```
+Expected equality of these values:
+  oss.str()
+    Which is: "(2, bob, bob@x.com)\n"
+  "(1, alice, alice@x.com)\n(2, bob, bob@x.com)\n"
+```
+Alice is gone. The table believed it was empty, so it wrote bob into slot 0, on top of alice. Nothing crashed and no insert reported a problem: the row was lost in silence.
+</details>
+
+Delete the line again.
+
+### Know: `class`, `public:` and `private:`
+A **`class`** is declared like a `struct`. The difference is that its members are private unless you say otherwise. Two labels say who may use the members that come after them:
+
+| Label | Who may use those members |
+|---|---|
+| `public:` | all code |
+| `private:` | only the functions that belong to the class |
+
+A **member function** is a function that belongs to a type. You call it on an object with `.`, as in `text.size()`.
+
+**Predict, then run** (save it as `toy.cpp` outside the project, then `c++ -std=c++20 toy.cpp -o toy && ./toy`). What does it print?
+```cpp
+#include <iostream>
+
 class Volume {
   public:
     void turn_up();
     [[nodiscard]] int level() const;
 
   private:
-    int level_{0};                   // invariant: always 0 to 10
+    int level_{9};                      // invariant: never above 10
 };
 
-void Volume::turn_up() {             // Volume:: = "belongs to Volume"
+void Volume::turn_up() {                // Volume:: = "belongs to Volume"
     if (level_ < 10) {
-        ++level_;
+        level_++;
     }
 }
 
 int Volume::level() const { return level_; }
-```
-```cpp
-Volume speaker{};
-speaker.turn_up();                   // ✅ level_ is now 1
-speaker.level();                     // ✅ 1
-speaker.level_ = 99;                 // ❌ 'level_' is a private member of 'Volume'
-```
-- The declarations go in the header and the definitions in the source file, as with free functions (rule 13). In the source file, `Volume::` in front of the name says which type the function belongs to, the same `::` as in `minidb::`.
-- *Why private data:* the only way to change `level_` is `turn_up`, and `turn_up` keeps the promise. To check the invariant, you read one class, not the whole program (Core Guidelines **C.9**: *Minimize exposure of members*).
-- **Private data members end in `_`.** *Why:* the function `level()` and the data `level_` can both exist, and inside a member function you see at a glance which names are members.
-- **`struct` or `class`?** A `struct` when any combination of member values is valid: a `Row` with any id, any name and any email is a fine row. A `class` as soon as members must agree with each other (Core Guidelines **C.2**: *Use `class` if the class has an invariant; use `struct` if the data members can vary independently*).
 
-**A `const` member function** has `const` after its parameter list, in the declaration **and** the definition. It promises not to change the object, and the compiler holds it to that. On a `const` object, or through a `const&`, **only** `const` member functions can be called:
-```cpp
-void show(const Volume& volume) {
-    volume.level();                  // ✅ level() is const
-    volume.turn_up();                // ❌ turn_up() changes the object
+void show(const Volume& volume) { std::cout << volume.level() << '\n'; }
+
+int main() {
+    Volume speaker{};
+    speaker.turn_up();
+    speaker.turn_up();
+    show(speaker);
 }
 ```
-*Why mark them:* `execute_select` gets the table as `const&` (lesson 05), so everything it calls must promise not to change the table (Core Guidelines **Con.2**: *By default, make member functions `const`*).
+<details><summary>Answer</summary>
+It prints <code>10</code>. The second <code>turn_up</code> changes nothing, because the function protects the limit.
+</details>
 
-### Do
-**Decided for you:**
-- `Table` becomes a `class`. Its data, both private, with their `{}` starting values (rule 4): **`num_rows_`** and **`pages_`**, lesson 09's two members renamed.
-- Exactly three public member functions:
+Then add `speaker.level_ = 99;` before `show(speaker);`. The build stops with `'level_' is a private member of 'Volume'`. Remove the line again.
 
-| Member function | Gets | Returns | Does | `const`? |
+What to notice in the toy:
+- **Declarations** are in the class, **definitions** after it. In a project, the class goes in the header and the definitions in the source file (rule 13).
+- **`Volume::`** in front of the name is needed in the definition. Without it, the compiler takes the function for a separate one that has nothing to do with `Volume`, and it doesn't know what `level_` is.
+- **Inside a member function,** `level_` means "the `level_` of the object I was called on". There's no `speaker.` in front.
+- **The `_` at the end** marks private data. It lets the function `level` and the data `level_` exist side by side.
+
+**When to use which:** a `struct` when any combination of values is fine, like a `Row`. A `class` when the members must agree with each other, like `num_rows_` and `pages_` (Core Guidelines [C.2](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-struct): *Use `class` if the class has an invariant; use `struct` if the data members can vary independently*). (more: [learncpp 14.5: Public and private members](https://www.learncpp.com/cpp-tutorial/public-and-private-members-and-access-specifiers/))
+
+### Know: `const` member functions
+`level()` has the word `const` after its brackets. It's a promise: **this function doesn't change the object.** The compiler checks the promise inside the function, and it uses it outside:
+
+| You have the object as | You may call |
+|---|---|
+| `Volume&` | every public member function |
+| `const Volume&` | only the `const` ones |
+
+**Try it:** in `show`, add `volume.turn_up();` before the `std::cout`. The build stops, because `show` promised not to change the volume and `turn_up` makes no such promise:
+```
+'this' argument to member function 'turn_up' has type 'const Volume', but function is not marked const
+```
+(`this` is the object the function was called on, here `volume`.)
+
+You need this now: `execute_select` gets the table as `const Table&`. So every function it calls on the table must be `const` (Core Guidelines [Con.2](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rconst-fct): *By default, make member functions `const`*). (more: [learncpp 14.4: Const member functions](https://www.learncpp.com/cpp-tutorial/const-class-objects-and-const-member-functions/))
+
+Delete the toy.
+
+### Your task
+**The plan.** Two parts:
+
+| Part | You do | Then you see |
+|---|---|---|
+| 1a | two tests ask the table for its row count, instead of reading `pages` | the build **stops** in `table_test.cpp`. That's the goal of 1a |
+| 1b | `Table` becomes a class with three functions | `100% tests passed out of 33`, in both build folders |
+
+**The three member functions:**
+
+| Function | Gets | Returns, all `[[nodiscard]]` | Does | `const`? |
 |---|---|---|---|---|
-| **`insert`** | the row (`const&`) | `bool`, `[[nodiscard]]`: `true` = added, `false` = the table is full, and then nothing changed | lesson 09's insert logic, moved here, including the full check | no |
-| **`num_rows`** | nothing | `std::size_t`, `[[nodiscard]]` | how many rows the table holds | yes |
-| **`row_at`** | a row number (`std::size_t`) | a new `Row`, `[[nodiscard]]` | deserializes that row's slot | yes |
+| **`insert`** | the row (`const Row&`) | an `ExecuteOutcome` | what `execute_insert` does today | no, it adds a row |
+| **`num_rows`** | nothing | `std::size_t` | says how many rows the table holds | yes |
+| **`row_at`** | a row number (`std::size_t`) | the `Row`, a new object | finds that row's slot and deserializes it | yes |
 
-- Inside the class: `public:` first, then `private:`. *Why:* a reader of the header wants the interface first.
-- `execute_insert`, `execute_select` and `execute_statement` stay free functions in `table.cpp` and use **only** the public member functions. `execute_insert` turns `insert`'s `false` into `TableFull`. `execute_select` goes through the row numbers from 0 to `num_rows() − 1` and prints `row_at` of each, exactly as before.
-- The page-and-offset helpers stay in the unnamed namespace. *Why:* they need only a row number, no member, so they don't have to be member functions.
-- Until Step 2, `insert`'s full check still compares with lesson 09's `max_rows` constant.
-- **Known simplification:** `row_at` trusts that the row number is below `num_rows()`. Lesson 18's `assert` checks such promises.
+**Decided for you** (build exactly this):
+- **Private data:** `num_rows_` and `pages_`. They are lesson 09's two members, with their `{}`, under new names.
+- **`public:` comes first,** then `private:`. *Why:* someone who reads the header wants to know what they can call.
+- **`execute_insert` disappears.** Its code becomes `Table::insert`, and `execute_statement` returns what `table.insert(…)` returns.
+- **`execute_select` stays** a helper in the unnamed namespace. *Why:* printing is not the table's job.
+- **`page_number` and `byte_offset` stay** where they are. *Why:* they only need a row number, not a table.
 
-**Left to you:** the order of the definitions in `table.cpp`, and the parameter and loop variable names.
+**Left to you:** the names of parameters and local variables.
 
-<details><summary>Hint 1</summary>Most of lesson 09's insert code moves into <code>Table::insert</code> almost unchanged. Inside a member function, the members are used by their plain names, without <code>table.</code> in front.</details>
-<details><summary>Hint 2</summary>If the build says <i>'this' argument … has type 'const Table', but function is not marked const</i>, a member function that <code>execute_select</code> calls is missing its <code>const</code>, in the header or in the source.</details>
+**1a. The tests stop looking inside**
 
-✅ `ctest` ends with `out of 33` and 100% passed, in both folders · a throwaway line `table.num_rows_ = 5000;` stops the build with `'num_rows_' is a private member of 'minidb::Table'` · removing `const` from `num_rows` (in both places) stops it with `'this' argument to member function 'num_rows' has type 'const Table', but function is not marked const` (undo both)
+*Why:* a test should check what the table promises, not how it stores it. After this step, `pages` is private anyway.
+
+*You end with:* two changed checks in `tests/table_test.cpp`. The build then stops on purpose.
+
+| Test | Remove the check on `table.pages.size()` | Put in its place an `EXPECT_EQ` that `table.num_rows()` is |
+|---|---|---|
+| `RowsCrossThePageBoundary` | `2u` | `minidb::rows_per_page + 1`: the table counts the same rows that select prints |
+| `InsertIntoFullTableFails` | `minidb::max_pages` | `minidb::max_rows`: the refused row was not counted |
+
+✅ The build stops, once for each of the two checks, with `called object type 'std::size_t' (aka 'unsigned long') is not a function or function pointer`. Today `num_rows` is a number, and you can't call a number.
+
+**1b. `Table` becomes a class**
+
+*Why:* this is the change itself. The data moves behind three functions.
+
+*You end with:* the same 33 tests passing, and no code outside `Table` that can touch its data.
+
+**Job 1: the class**
+- *Where:* `include/minidb/table.hpp`, replace the struct `Table`.
+- *What:* the three declarations after `public:`, the two data members after `private:`.
+- *Order:* `ExecuteOutcome` must now come **before** `Table`, because `insert` returns one.
+- *Includes:* add `row.hpp`, because the class uses `Row` (rule 10).
+- *Trap:* `'insert' is a private member of 'minidb::Table'` means the `public:` label is missing.
+
+**Job 2: the three definitions**
+- *Where:* `src/table.cpp`, inside `namespace minidb` but **after** the unnamed namespace ends. *Why:* a function that belongs to `minidb::Table` is defined in `namespace minidb` itself. The unnamed namespace is a different one, and the compiler refuses the definition there.
+- *What:* move `execute_insert`'s code into `Table::insert`, and the part of `execute_select` that turns a row number into a `Row` into `Table::row_at`. `num_rows` returns `num_rows_`. The names change like this:
+
+  | In lesson 09 | Inside a member function |
+  |---|---|
+  | `table.num_rows` | `num_rows_` |
+  | `table.pages` | `pages_` |
+
+- *`[[nodiscard]]`* is written only in the header. `const` is written in **both** places.
+- *Trap 1:* `use of undeclared identifier 'num_rows_'` (or `'pages_'`), or `non-member function cannot have 'const' qualifier`: the `Table::` in front of the function's name is missing.
+- *Trap 2:* `out-of-line definition of 'num_rows' does not match any declaration in 'minidb::Table'`: the header says `const` and the source doesn't, or the other way round.
+
+**Job 3: the callers**
+- *Where:* `src/table.cpp`, `execute_select` and `execute_statement`.
+- *What:* select goes through every row number from 0 while it is below `table.num_rows()`, gets each row from `table.row_at(…)`, and prints it exactly as before. For an insert, `execute_statement` returns the outcome of `table.insert(…)`.
+- *Trap 1:* `reference to non-static member function must be called`: the `()` after `num_rows` is missing.
+- *Trap 2:* `'this' argument to member function 'num_rows' has type 'const Table', but function is not marked const`: the `const` is missing, in the header and the source.
+
+✅ Build and test both folders, as in lesson 07. Each ends with `100% tests passed out of 33`:
+```sh
+cmake --build build && ctest --test-dir build --output-on-failure
+cmake --build build-asan && ctest --test-dir build-asan --output-on-failure
+```
+
+✅ The line from the experiment no longer works: add `table.num_rows_ = 0;` to the same test as before, and the build stops with `'num_rows_' is a private member of 'minidb::Table'`. Delete it again.
+
+<details><summary>1b, hint 1</summary>The class has the same shape as <code>Volume</code>: labels, declarations, data with a <code>_</code>. Start with <code>num_rows</code>, the shortest one, and compare it with <code>level</code>.</details>
+<details><summary>1b, hint 2</summary><code>row_at</code> is the inside of select's loop without the printing: pick the page, cut out the slot, deserialize it, and return the row.</details>
 
 ---
 
-## Step 2: Capacity from a constructor
+## Step 2: Every table gets its own capacity
 
-**Try this first:** look at lesson 09's `InsertIntoFullTableFails`. It needs 1300 inserts, because every table has the same capacity: a constant. A test can't ask for a table of one page without changing `max_pages` for the whole program. And `minidb::Table table{};` makes a table whose capacity nobody chose.
+**Why:** the capacity is one constant for the whole program, so testing "the table is full" takes 1300 inserts. If each table gets its own limit, a test can make a small table.
 
-### Know
-**A constructor** is a member function with the class's name and no return type. It runs when an object is created, and its job is to make the invariant true from the first moment (Core Guidelines **C.40**: *Define a constructor if a class has an invariant*).
+**Done looks like:** `InsertIntoFullTableFails` fills a table of **one** page, and the program keeps its 100 pages:
+```
+test:  page limit 1     →  room for 13 rows    →  insert 14 is refused
+main:  page limit 100   →  room for 1300 rows  →  insert 1301 is refused
+```
 
-**The member initializer list** gives members their starting values from the constructor's parameters. It sits between the parameter list and the body, after a `:`:
+### Know: constructors
+A **constructor** is a member function that runs when an object is created. It has the name of the class and no return type. Its job is to make the invariant true from the first moment (Core Guidelines [C.40](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-ctor): *Define a constructor if a class has an invariant*).
+
+**Predict, then run.** What does it print, and which line looks strange?
 ```cpp
+#include <iostream>
+
 class Timer {
   public:
-    explicit Timer(int seconds);
+    Timer(int minutes);
+    [[nodiscard]] int seconds_left() const;
 
   private:
-    int remaining_;                       // set by the constructor
-    bool running_{false};                 // the same for every Timer
+    int seconds_left_;
 };
 
-Timer::Timer(int seconds) : remaining_{seconds} {}
+Timer::Timer(int minutes) : seconds_left_{minutes * 60} {}
+
+int Timer::seconds_left() const { return seconds_left_; }
+
+void show(const Timer& timer) { std::cout << timer.seconds_left() << '\n'; }
+
+int main() {
+    const Timer tea{3};
+    show(tea);
+    show(5);
+}
 ```
-- Members are initialized **before** the body runs, in the order they're declared in the class. *Why use the list:* the member starts with its value, instead of starting empty and being assigned later (Core Guidelines **C.49**: *Prefer initialization to assignment in constructors*).
-- A member whose start doesn't depend on the parameters keeps its `{…}` at its declaration, like `running_` (Core Guidelines **C.48**).
-- Once a class has a constructor with parameters, `Timer t{};` no longer compiles. Here that's the point: every timer must be given its seconds.
-- ⚠️ A parameter with the same name as a constant in the namespace hides that constant. `-Wshadow` (lesson 07) stops the build, so give the parameter its own name.
+<details><summary>Answer</summary>
+It prints <code>180</code>, then <code>300</code>. The strange line is <code>show(5)</code>: <code>show</code> wants a <code>Timer</code>, and 5 is a number. The compiler silently made a 5-minute timer out of it.
+</details>
 
-**`explicit`.** A constructor with one parameter is also a silent conversion: without `explicit`, `Timer t = 30;` compiles and quietly makes a 30-second timer, and so does passing `30` wherever a `Timer` is expected. `explicit` in front of the declaration turns that off. Only `Timer t{30};` still works (Core Guidelines **C.46**: *By default, declare single-argument constructors `explicit`*).
+The constructor's definition, piece by piece:
+```
+Timer::Timer(int minutes) : seconds_left_{minutes * 60} {}
+└─┬─┘  └─┬─┘└─────┬─────┘   └────────────┬────────────┘ └┘
+class  name  parameter      member initializer list:    the body:
+                            the members' first values   nothing left to do
+```
+- **The member initializer list** comes after the `:`. It gives members their first value before the body runs (Core Guidelines [C.49](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-initialize): *Prefer initialization to assignment in constructors*).
+- **`seconds_left_` has no `{}`** in the class, because the constructor always sets it. A member that starts the same way in every object keeps its `{}` there, like `level_{9}` in `Volume` (Core Guidelines [C.48](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-in-class-initializer)).
+- **`Timer t{};` no longer compiles.** Once a class has a constructor with a parameter, every object must be given that value.
 
-### Do
-**Decided for you:**
-- `Table` gets exactly one constructor, `explicit`, with one parameter: the most pages the table may hold, a `std::size_t`. It computes the capacity in rows (`rows_per_page` × that limit) into a new private member **`max_rows_`**, in the member initializer list. Its body is empty.
-- `max_rows_` has no `{}` at its declaration (the constructor sets it), and it's declared **first** among the members. *Why first:* members are initialized in declaration order, so the order in the class reads like the order things are set.
-- `insert` compares with `max_rows_`. Lesson 09's `max_rows` constant is **removed**: the capacity now belongs to each table. `rows_per_page` and `max_pages` stay. `max_pages` is now the **program's** capacity: `main` creates its table with it.
-- Every test table is created with `max_pages`, except in `InsertIntoFullTableFails`, which changes to a table with a page limit of **1**: ids 1 to 13 (username `user<id>`, email `user<id>@x.com`) all give `Success`, id 14 gives `TableFull`, and a select after that prints exactly 13 lines, the last `(13, user13, user13@x.com)`. Literal numbers (rule 15). *Why:* the test now checks the rule "full means no room left" with 14 inserts, while `e2e.table_full` still checks the program's real capacity of 1300.
+(more: [learncpp 14.10: Constructor member initializer lists](https://www.learncpp.com/cpp-tutorial/constructor-member-initializer-lists/))
 
-**Left to you:** the parameter's name (anything but `max_pages`, see the ⚠️ above).
+### Know: `explicit`
+**Try it:** write `explicit` in front of `Timer(int minutes);` in the class, and build again. `show(5)` now stops the build:
+```
+no matching function for call to 'show'
+note: candidate function not viable: no known conversion from 'int' to 'const Timer' for 1st argument
+```
+**`explicit`** means "only when it's written out". `Timer tea{3}` still works, because it says that it makes a timer. A plain `5` no longer turns into one (Core Guidelines [C.46](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-explicit): *By default, declare single-argument constructors explicit*). (more: [learncpp 14.16: Converting constructors and `explicit`](https://www.learncpp.com/cpp-tutorial/converting-constructors-and-the-explicit-keyword/))
 
-<details><summary>Hint</summary>The constructor's definition in <code>table.cpp</code> is one line: <code>Table::Table(…)</code>, a <code>:</code>, the member with its value in braces, and an empty body.</details>
+Delete the toy.
 
-✅ `ctest` ends with `out of 33` and 100% passed, in both folders · a throwaway `minidb::Table table = 7;` stops the build with `no viable conversion from 'int' to 'minidb::Table'`, and without `explicit` it compiles (try it, then put `explicit` back and delete the line) · `minidb::Table table{};` no longer compiles
+### Your task
+**The plan.** Two parts:
+
+| Part | You do | Then you see |
+|---|---|---|
+| 2a | `InsertIntoFullTableFails` uses a table of one page | the build **stops** in that test. That's the goal of 2a |
+| 2b | `Table` gets a constructor, and every table gets a page limit | `100% tests passed out of 33`, in both build folders |
+
+**The constructor:**
+
+| Gets | Sets | Body |
+|---|---|---|
+| the most **pages** this table may have, a `std::size_t` | a new private member **`max_rows_`**: the most **rows** that fit in that many pages | empty |
+
+**Decided for you** (build exactly this):
+- **The constructor is `explicit`** and is the first thing after `public:`.
+- **`max_rows_`** is a `std::size_t`, the first member after `private:`, without `{}`.
+- **The constant `max_rows` is removed.** The capacity now belongs to each table. `rows_per_page` and `max_pages` stay.
+- **`max_pages` is now the program's choice:** `main` creates its table with it.
+
+**Left to you:** the parameter's name, except `max_pages` (job 1's trap says why).
+
+**2a. A full table after 13 inserts**
+
+*Why:* the rule is "a full table refuses the next row", whatever its size. A small table shows that just as well as a big one, and `e2e.table_full` still checks the program's real 1300.
+
+*You end with:* one changed test, `InsertIntoFullTableFails`. Then the build stops on purpose.
+
+| In the test | Before | After |
+|---|---|---|
+| the table | `table{}` | `table{1}`: a limit of one page |
+| the three places that say | `minidb::max_rows` | `minidb::rows_per_page`: one page holds exactly that many rows |
+
+*Why `rows_per_page` and not 13:* the test must stay right if the page size changes (rule 15).
+
+✅ The build stops with `no matching constructor for initialization of 'minidb::Table'`.
+
+**2b. The constructor**
+
+*Why:* it's the one place where a table learns its limit, so no table can exist without one.
+
+*You end with:* every table in the program and the tests created with a page limit.
+
+**Job 1: the class and the constructor**
+- *Where:* `table.hpp` for the declaration and `max_rows_`, `table.cpp` for the definition, right after the unnamed namespace ends.
+- *What:* the constructor turns pages into rows. Two examples: a limit of 1 gives 13 rows, a limit of 100 gives 1300.
+- *Then:* `insert` compares with `max_rows_`, and the constant `max_rows` goes away.
+- *Trap 1:* `declaration shadows a variable in namespace 'minidb'`: the parameter is called `max_pages`, like the constant, and hides it. Choose another name.
+- *Trap 2:* `unused parameter`: the member initializer list is missing.
+
+**Job 2: the tables**
+- *Where:* `main.cpp`, and the five other tests in `table_test.cpp`.
+- *What:* each `table{}` becomes `table{minidb::max_pages}`.
+- *Trap:* three tests fail, `ThousandInsertsAreAllSelected` among them, because an insert returned `TableFull` too early (shown as `4-byte object <01-00 00-00>`). The constructor stored the number of pages, not of rows.
+
+✅ `ctest --test-dir build --output-on-failure` → `100% tests passed out of 33`, and the same in `build-asan`.
+
+✅ `explicit` works: add `minidb::Table seven = 7;` to any test, and the build stops with `no viable conversion from 'int' to 'minidb::Table'`. Delete it again.
+
+<details><summary>2b, hint 1</summary>The constructor has the same shape as <code>Timer</code>'s: it gets one unit (minutes) and stores another (seconds). Here the units are pages and rows.</details>
+<details><summary>2b, hint 2</summary>The capacity is the same calculation the constant <code>max_rows</code> did in lesson 09, with the parameter in place of <code>max_pages</code>.</details>
 
 ---
 
 ## Clean up
-No new behavior. Check every file against the [clean-code rules](clean-code.md) 1–19. Rule 19 is new:
 
-| Rule | Do exactly this |
+**Why:** `row_at` trusts its caller. With one row in the table, `row_at(5)` reads an unused slot and returns a row with id 0 and empty texts, as if it were real.
+
+**Done looks like:** a wrong row number stops the program at once and names the broken promise. The 33 tests pass as before.
+```
+Assertion failed: (row_number < num_rows_), function row_at, file table.cpp, line 50.
+```
+
+### Know: `assert`
+**`assert(condition);`** (*assert* = state that something is true) checks the condition while the program runs. If it's false, the program prints the condition and the line, and stops. It comes from `<cassert>`, and it's a *macro*: a name the compiler replaces with code before it compiles, like `TEST`. Macros belong to no namespace, so there's no `std::` in front.
+```cpp
+int half(int number) {
+    assert(number % 2 == 0);       // the caller promised an even number
+    return number / 2;
+}
+```
+`half(10)` returns 5. `half(7)` stops the program with `Assertion failed: (number % 2 == 0), function half, …`. (That's the macOS wording. Linux words it differently, but names the same condition, file and line.)
+
+| The mistake was made by | Example | Use |
+|---|---|---|
+| the **programmer**: a precondition is broken | asking for row 5 of a table with 1 row | `assert` |
+| the **user** | a typo, a full table | an outcome value (lesson 04) |
+| checked **before** the program runs | a row must fit in a page | `static_assert` (lesson 09) |
+
+An `assert` can be switched off: a *release build* (the fast version you give to users) usually defines `NDEBUG` (*no debug*), and then the line does nothing. So never put work the program needs inside the brackets. Your two build folders keep it on. (more: [learncpp 9.6: Assert and static_assert](https://www.learncpp.com/cpp-tutorial/assert-and-static_assert/))
+
+### Your task
+**Job 1: `row_at` checks its precondition**
+- *Where:* `table.hpp`, a short comment above `row_at`'s declaration. Then `table.cpp`, the first line of `Table::row_at`.
+- *What:* the comment tells the caller the precondition: the row number must be below `num_rows()`. The `assert` checks it.
+- *Includes:* `<cassert>` in `table.cpp`.
+- *See it work once:* add a temporary new test. In it, create a table with `minidb::max_pages`, then write `const minidb::Row row = table.row_at(0);`. The table is empty, so `ctest` reports the test as `Subprocess aborted` (macOS) or `Child aborted` (Linux). Delete the test again.
+
+**Job 2: check the code against the [clean-code rules](clean-code.md) 1–19.** Rule 19 is new:
+
+| Rule 19 says | Here that means |
 |---|---|
-| 19: `struct` or `class` | `Row`, `Statement` and `PrepareResult` stay `struct`s: any combination of their members is valid. `Table` is the only `class` |
-| 19: `const` | every member function that doesn't change the object is `const` |
-| 19: `explicit` | every one-parameter constructor is `explicit` |
-| 19: names | private data members end in `_` |
-| 5: results | `insert`, `num_rows` and `row_at` are `[[nodiscard]]` |
+| `class` when members must agree, `struct` when they don't | `Table` is the only `class`. `Row`, `Statement` and `PrepareResult` stay `struct`s |
+| functions that don't change the object are `const` | `num_rows` and `row_at` |
+| one-parameter constructors are `explicit` | `Table`'s constructor |
+| private data ends in `_` | `max_rows_`, `num_rows_`, `pages_` |
 
-✅ Same output as before · `ctest` green in both folders
+✅ Same output as before · `ctest` → `100% tests passed out of 33` in both folders
 
 ---
 
 ## Done when
 - [ ] clean build from an empty `build/` folder, zero warnings
-- [ ] `ctest --test-dir build --output-on-failure` ends with `100% tests passed out of 33`
+- [ ] `ctest --test-dir build --output-on-failure` → `100% tests passed out of 33`
 - [ ] the same in `build-asan/`
-- [ ] `grep -n 'struct Table' include/minidb/table.hpp` prints nothing
-- [ ] the capacity constant is gone: `grep -rnw max_rows include src apps tests` prints nothing (`-w` = whole word only, so `max_rows_` doesn't count)
-- [ ] the throwaway lines are gone: `grep -rnE 'num_rows_ =|Table table = ' tests` prints nothing
-- [ ] the 1301st insert still prints `Error: Table full.` (checked by `e2e.table_full`)
+- [ ] `grep -rnwE 'struct Table|execute_insert|max_rows' include src apps tests` prints nothing (`-w` = whole words only, so `max_rows_` doesn't count)
+- [ ] `grep -rnE 'num_rows_ =|Table seven|row_at' tests` prints nothing: the experiments are gone
 - [ ] `clang-format --dry-run --Werror include/minidb/*.hpp src/*.cpp apps/*.cpp tests/*.cpp` prints nothing
-- [ ] the clean-up is done: [clean-code rules](clean-code.md) 1–19 hold
+- [ ] [clean-code rules](clean-code.md) 1–19 hold
 
 ## Check yourself
 Answer before opening.
 
-<details><summary>1. What is the only difference between <code>struct</code> and <code>class</code>?</summary>
-The default access: members of a <code>struct</code> are public unless marked, members of a <code>class</code> are private unless marked. Which one you pick tells the reader whether the type keeps an invariant.
+<details><summary>1. How do the members of a <code>struct</code> and a <code>class</code> differ, and when do you use which?</summary>
+Members of a <code>struct</code> are public unless marked, members of a <code>class</code> are private unless marked. Use a <code>class</code> when the members must agree with each other.
 </details>
 
-<details><summary>2. Why can <code>execute_select</code> call <code>num_rows()</code> but not <code>insert()</code>?</summary>
-It gets the table as <code>const&amp;</code>, and on a <code>const</code> object only <code>const</code> member functions can be called. <code>insert</code> changes the table, so it isn't <code>const</code>.
+<details><summary>2. Why can <code>execute_select</code> call <code>num_rows()</code> but not <code>insert(…)</code>?</summary>
+It gets the table as <code>const Table&amp;</code>, and then only <code>const</code> member functions can be called. <code>insert</code> changes the table, so it isn't <code>const</code>.
 </details>
 
-<details><summary>3. What would go wrong without <code>explicit</code> on the constructor?</summary>
-Any <code>std::size_t</code> could silently become a <code>Table</code>: <code>minidb::Table table = 7;</code> compiles and reads like "the table is 7", and passing a number where a table is expected would quietly build a new, empty table.
+<details><summary>3. A table is created with a page limit of 2. How many rows fit, and what are <code>num_rows()</code> and the number of pages after 14 inserts?</summary>
+2 × 13 = 26 rows fit. After 14 inserts, <code>num_rows()</code> is 14, and there are 2 pages: row numbers 0 to 12 on page 0, row number 13 on page 1.
 </details>
 
-<details><summary>4. (From lesson 09) Which page and byte offset hold row number 27?</summary>
-27 / 13 = 2, remainder 1 → page 2, offset 1 × 293 = 293.
+<details><summary>4. The user types an insert into a full table. Other code asks for row 5 of a table with one row. Which one is an <code>assert</code>, and why not both?</summary>
+Asking for row 5 is a programmer's mistake, so it's an <code>assert</code>. A full table can happen in normal use, so the user must get a message and the program must go on: an outcome value.
+</details>
+
+<details><summary>5. (From lesson 09) Which page and byte offset hold row number 27?</summary>
+27 / 13 = 2 and 27 % 13 = 1, so page 2, slot 1. The slot starts at byte 1 × 293 = 293.
 </details>
 
 ## Q&A
@@ -221,7 +449,3 @@ _Added as they come up._
 ```sh
 git diff lesson-09-pages..lesson-10-table-class
 ```
-
-## Go deeper (optional)
-- [cppreference: classes](https://en.cppreference.com/w/cpp/language/classes) · [access specifiers](https://en.cppreference.com/w/cpp/language/access) · [member initializer lists](https://en.cppreference.com/w/cpp/language/constructor) · [`explicit`](https://en.cppreference.com/w/cpp/language/explicit) · [`const` member functions](https://en.cppreference.com/w/cpp/language/member_functions#member_functions_with_cv-qualifiers)
-- [Core Guidelines, C.2: `class` or `struct`](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-struct)
