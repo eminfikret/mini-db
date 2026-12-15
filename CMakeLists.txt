@@ -64,3 +64,6 @@ add_test(NAME e2e.errors
         COMMAND sh -c "\"$<TARGET_FILE:mini-db>\" < errors.in | diff - errors.expected"
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e)
 
+add_test(NAME e2e.table_full
+        COMMAND sh -c "\"$<TARGET_FILE:mini-db>\" < table_full.in | diff - table_full.expected"
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e)

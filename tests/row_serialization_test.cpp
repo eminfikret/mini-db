@@ -2,19 +2,21 @@
 
 #include "minidb/row.hpp"
 
+#include <array>
 #include <cstddef>
 #include <gtest/gtest.h>
 #include <string>
-#include <vector>
 
 TEST(RowSerialization, RowSizeIs293) { ASSERT_EQ(minidb::row_size, 293u); }
 
 TEST(RowSerialization, GoldenBytes) {
-    std::vector<std::byte> actual(minidb::row_size, std::byte{255});
+    std::array<std::byte, minidb::row_size> actual{};
+    actual.fill(std::byte{255});
+
     const minidb::Row row{.id = 258, .username = "ann", .email = "a@b.cd"};
     minidb::serialize_row(row, actual);
 
-    std::vector<std::byte> expected(minidb::row_size);
+    std::array<std::byte, minidb::row_size> expected{};
     expected[0] = std::byte{2};
     expected[1] = std::byte{1};
     expected[4] = std::byte{3};
@@ -35,7 +37,7 @@ TEST(RowSerialization, GoldenBytes) {
 TEST(RowSerialization, RoundTripKeepsAllFields) {
     const minidb::Row row{.id = 1, .username = "alice", .email = "alice@example.com"};
 
-    std::vector<std::byte> bytes(minidb::row_size);
+    std::array<std::byte, minidb::row_size> bytes{};
     minidb::serialize_row(row, bytes);
 
     const minidb::Row back{minidb::deserialize_row(bytes)};
@@ -50,7 +52,7 @@ TEST(RowSerialization, RoundTripAtMaxLengths) {
                           .username = std::string(minidb::max_username_length, 'x'),
                           .email = std::string(minidb::max_email_length, 'y')};
 
-    std::vector<std::byte> bytes(minidb::row_size);
+    std::array<std::byte, minidb::row_size> bytes{};
     minidb::serialize_row(row, bytes);
 
     const minidb::Row back{minidb::deserialize_row(bytes)};

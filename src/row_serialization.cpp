@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <span>
 
 namespace minidb {
@@ -15,6 +16,16 @@ constexpr std::size_t username_length_offset{id_offset + sizeof(std::uint32_t)};
 constexpr std::size_t username_offset{username_length_offset + sizeof(std::byte)};
 constexpr std::size_t email_length_offset{username_offset + max_username_length};
 constexpr std::size_t email_offset{email_length_offset + sizeof(std::byte)};
+
+static_assert(max_username_length <= std::numeric_limits<std::uint8_t>::max(),
+              "a username length must fit in one byte");
+
+static_assert(max_email_length <= std::numeric_limits<std::uint8_t>::max(),
+              "an email length must fit in one byte");
+
+static_assert(email_offset + max_email_length == row_size,
+              "the row layout must add up to row_size");
+
 } // namespace
 void serialize_row(const Row& row, std::span<std::byte> destination) {
     std::ranges::fill(destination, std::byte{0});

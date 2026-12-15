@@ -5,6 +5,20 @@
 #include <iostream>
 #include <string>
 
+namespace {
+void run_statement(minidb::Table& table, const minidb::Statement& statement) {
+    minidb::ExecuteOutcome execute_outcome = minidb::execute_statement(table, statement, std::cout);
+    switch (execute_outcome) {
+        case minidb::ExecuteOutcome::Success:
+            std::cout << "Executed." << '\n';
+            break;
+        case minidb::ExecuteOutcome::TableFull:
+            std::cout << "Error: Table full." << '\n';
+            break;
+    }
+}
+} // namespace
+
 int main() {
     minidb::Table table{};
 
@@ -28,8 +42,7 @@ int main() {
 
             switch (result.outcome) {
                 case minidb::PrepareOutcome::Success:
-                    minidb::execute_statement(table, result.statement, std::cout);
-                    std::cout << "Executed." << '\n';
+                    run_statement(table, result.statement);
                     break;
                 case minidb::PrepareOutcome::IdNotPositive:
                     std::cout << "ID must be positive." << '\n';
