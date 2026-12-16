@@ -24,7 +24,7 @@ namespace {
 } // namespace
 
 TEST(ExecuteStatement, SelectOnEmptyTablePrintsNothing) {
-    minidb::Table table{};
+    minidb::Table table{minidb::max_pages};
     const minidb::Statement statement{
         .type = minidb::StatementType::Select,
     };
@@ -35,7 +35,7 @@ TEST(ExecuteStatement, SelectOnEmptyTablePrintsNothing) {
 }
 
 TEST(ExecuteStatement, InsertPrintsNothing) {
-    minidb::Table table{};
+    minidb::Table table{minidb::max_pages};
     const minidb::Statement statement{
         .type = minidb::StatementType::Insert,
         .row = {.id = 1, .username = "alice", .email = "alice@x.com"},
@@ -47,7 +47,7 @@ TEST(ExecuteStatement, InsertPrintsNothing) {
 }
 
 TEST(ExecuteStatement, SelectPrintsRowsInInsertOrder) {
-    minidb::Table table{};
+    minidb::Table table{minidb::max_pages};
     const minidb::Statement insert_alice_statement{
         .type = minidb::StatementType::Insert,
         .row = {.id = 1, .username = "alice", .email = "alice@x.com"},
@@ -74,7 +74,7 @@ TEST(ExecuteStatement, SelectPrintsRowsInInsertOrder) {
 }
 
 TEST(ExecuteStatement, ThousandInsertsAreAllSelected) {
-    minidb::Table table{};
+    minidb::Table table{minidb::max_pages};
     std::ostringstream oss;
     for (std::uint32_t i = 1; i <= 1000; i++) {
         minidb::Statement insert_statement{
@@ -102,7 +102,7 @@ TEST(ExecuteStatement, ThousandInsertsAreAllSelected) {
 }
 
 TEST(ExecuteStatement, RowsCrossThePageBoundary) {
-    minidb::Table table{};
+    minidb::Table table{minidb::max_pages};
     std::ostringstream oss;
 
     const minidb::Statement insert_statement_1{
@@ -130,14 +130,14 @@ TEST(ExecuteStatement, RowsCrossThePageBoundary) {
 
     std::vector<std::string> printed_rows = split_lines(oss.str());
 
-    EXPECT_EQ(table.pages.size(), 2u);
+    EXPECT_EQ(table.num_rows(), minidb::rows_per_page + 1);
     ASSERT_EQ(printed_rows.size(), minidb::rows_per_page + 1);
     EXPECT_EQ(printed_rows.front(), "(1, a, a@x.com)");
     EXPECT_EQ(printed_rows.back(), "(2, b, b@x.com)");
 }
 
 TEST(ExecuteStatement, InsertIntoFullTableFails) {
-    minidb::Table table{};
+    minidb::Table table{1};
     std::ostringstream oss;
 
     const minidb::Statement insert_statement_1{
@@ -150,7 +150,7 @@ TEST(ExecuteStatement, InsertIntoFullTableFails) {
         .row = {.id = 2, .username = "b", .email = "b@x.com"},
     };
 
-    for (std::size_t i = 0; i < minidb::max_rows; i++) {
+    for (std::size_t i = 0; i < minidb::rows_per_page; i++) {
         ASSERT_EQ(minidb::execute_statement(table, insert_statement_1, oss),
                   minidb::ExecuteOutcome::Success);
     }
@@ -165,7 +165,7 @@ TEST(ExecuteStatement, InsertIntoFullTableFails) {
 
     std::vector<std::string> printed_rows = split_lines(oss.str());
 
-    EXPECT_EQ(table.pages.size(), minidb::max_pages);
-    ASSERT_EQ(printed_rows.size(), minidb::max_rows);
+    EXPECT_EQ(table.num_rows(), minidb::rows_per_page);
+    ASSERT_EQ(printed_rows.size(), minidb::rows_per_page);
     EXPECT_EQ(printed_rows.back(), "(1, a, a@x.com)");
 }

@@ -20,7 +20,7 @@ void run_statement(minidb::Table& table, const minidb::Statement& statement) {
 } // namespace
 
 int main() {
-    minidb::Table table{};
+    minidb::Table table{minidb::max_pages};
 
     const std::string prompt = "db > ";
     std::cout << prompt;
