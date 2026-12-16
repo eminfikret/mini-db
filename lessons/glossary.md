@@ -44,9 +44,9 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | interface | the part of a type that other code may use | 10 |
 | precondition | what must be true before a function is called, for example "this row exists" | 10 |
 | durability | the promise that saved data survives the program ending and a restart | 11 |
+| damaged file | a database file whose size this program could never have written; it is refused | 11 |
 | database file | the one file that holds the whole database; here page N lives at byte N × 4096 | 11 |
 | environment failure | something outside the program goes wrong (the file can't be opened, the disk is full, the file is damaged), as opposed to bad input | 11 |
-| damaged file | a database file whose size this program could never have written | 11 |
 
 ## C++
 | Term | Means | # |
@@ -150,6 +150,12 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `fstat` / `struct stat` | (POSIX) *file status*: fills a `struct stat` with facts about a file; `st_size` = its size in bytes | 11 |
 | `ssize_t` / `off_t` | (POSIX) *signed size type* (a count, or `-1`) / *offset type* (a byte position in a file); both signed | 11 |
 | `errno` | *error number*: where the OS stores why the last call failed (`EISDIR` = is a directory) | 11 |
+| destructor | `~Name()`: a member function that runs by itself when an object's lifetime ends, also when an exception leaves the block | 12 |
+| RAII | *Resource Acquisition Is Initialization*: an object takes a resource in its constructor and gives it back in its destructor | 12 |
+| `noexcept` | *no exception*: a promise that a function never throws; if it throws anyway, the program stops at once. Destructors are `noexcept` | 12 |
+| resource / leak / lifetime | something borrowed from the OS that must be given back (a file descriptor) / a resource never given back / the time from an object's creation to its destruction | 12 |
+| rule of zero | a class whose members manage their own resources declares no destructor (nor copy or move operations) of its own | 12 |
+| `static_cast<void>(…)` | marks a result that is ignored on purpose | 12 |
 | `std::filesystem::remove` | deletes a file; does nothing if there's none (`<filesystem>`) | 11 |
 
 ## Standard headers
@@ -213,10 +219,10 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `INTERFACE` library | (CMake) a target with no sources that only carries settings for the targets using it (`minidb_warnings`) | 07 |
 | `-Wshadow` / `-Wconversion` / `-Wsign-conversion` / `-Wold-style-cast` / `-Wimplicit-fallthrough` | warn on a name hiding another / a conversion that may lose data / may flip a sign / a C-style cast / a `case` running into the next | 07 |
 | clang-format | the Clang project's formatter; reads `.clang-format`. `-i` rewrites in place, `--dry-run --Werror` only reports | 07 |
-| `testing::TempDir()` | GoogleTest's folder for temporary files, as a string ending in `/` | 11 |
 | `EXPECT_THROW(statement, Type)` | the test fails unless the statement throws an exception of that type | 11 |
 | `set_tests_properties` / `PASS_REGULAR_EXPRESSION` | (CMake) sets a test's properties / the test passes when its output (stdout + stderr) contains the text; the exit code is ignored | 11 |
 | regular expression | a search pattern for text; plain letters match themselves | 11 |
 | `${CMAKE_CURRENT_BINARY_DIR}` | (CMake) the build folder that belongs to the current `CMakeLists.txt` | 11 |
+| `$@` / `2>&1` / `$( … )` / `$?` | (shell) all the script's arguments / send standard error where standard output goes / the output of a command / the exit code of the last command | 11 |
 | shell script | a file of shell commands, run with `sh <file> <arguments…>`; `$1` = its first argument, `name=value` / `$name` = store / read a variable | 11 |
 | `rm -f` / `[ -f file ]` | *remove* a file, with no error if it's missing (*force*) / true when the file exists | 11 |
