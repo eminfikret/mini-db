@@ -392,7 +392,16 @@ An `assert` can be switched off: a *release build* (the fast version you give to
 **Job 1: `row_at` checks its precondition**
 - *Where:* `table.hpp`, a short comment above `row_at`'s declaration. Then `table.cpp`, the first line of `Table::row_at`.
 - *What:* the comment tells the caller the precondition: the row number must be below `num_rows()`. The `assert` checks it.
+- *Which number:* the rows **stored**, not how many fit. A new page is full of empty slots, so "the slot exists" isn't "a row was written there":
+
+  | A table with 1 row | Number | `row_at(5)` passes a check against it? |
+  |---|---|---|
+  | rows that fit (`max_rows_`) | 13 | yes, and it reads an empty slot ❌ |
+  | slots in the pages it has | 13 | yes, the same mistake ❌ |
+  | rows stored (`num_rows_`) | 1 | no ✅ |
+- *Why `<` and not `<=`:* rows are counted from 0. A table with 3 rows has row numbers 0, 1 and 2, all **below** 3. Row number 3 would be the fourth row. The select loop stops the same way.
 - *Includes:* `<cassert>` in `table.cpp`.
+- *Trap:* `row_number >= 0` is always true, because a `std::size_t` can't be negative. Leave it out.
 - *See it work once:* add a temporary new test. In it, create a table with `minidb::max_pages`, then write `const minidb::Row row = table.row_at(0);`. The table is empty, so `ctest` reports the test as `Subprocess aborted` (macOS) or `Child aborted` (Linux). Delete the test again.
 
 **Job 2: check the code against the [clean-code rules](clean-code.md) 1–19.** Rule 19 is new:
