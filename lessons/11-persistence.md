@@ -82,7 +82,7 @@ A **file descriptor** is a small whole number (an `int`) that the OS hands out w
 | Call | Header (name means) | Does | Success | Failure |
 |---|---|---|---|---|
 | `::open(path, flags, mode)` | `<fcntl.h>` (*file control*) | opens a file | a file descriptor | `-1` |
-| `::fstat(fd, &info)` | `<sys/stat.h>` (*file status*) | fills `info`, a `struct stat`, with facts about the file. `info.st_size` is its size in bytes | `0` | `-1` |
+| `::fstat(fd, &info)` | `<sys/stat.h>` (*file status*) | fills `info`, a `struct stat`, with facts about the file: `info.st_size` is its size in bytes | `0` | `-1` |
 | `::pread(fd, address, count, offset)` | `<unistd.h>` (*Unix standard*) | *positioned read*: copies `count` bytes, starting at byte `offset` of the file, to `address` | the number of bytes read | `-1` |
 | `::pwrite(fd, address, count, offset)` | `<unistd.h>` | *positioned write*: copies `count` bytes from `address` into the file, starting at byte `offset` | the number of bytes written | `-1` |
 | `::fsync(fd)` | `<unistd.h>` | *file synchronize*: waits until everything written to the file is on the disk | `0` | `-1` |
@@ -90,6 +90,7 @@ A **file descriptor** is a small whole number (an `int`) that the OS hands out w
 
 - **`open`'s flags:** `O_RDWR` = *open for reading and writing*, `O_CREAT` = *create the file if it doesn't exist*. `|` joins two options into one value.
 - **`open`'s mode** is used only when the file is created, and says who may do what with it, at most. `0644` = you may read and write, everyone else may only read. A number that starts with `0` is in octal (base 8), the way file permissions are written.
+- **`struct stat`:** `stat` (*status*) is a struct that POSIX defines, with one member per fact about a file. Each member starts with `st_`, short for *stat*: `st_size` is the file's size in bytes, `st_mode` the kind of file and its permissions. Passing `&info` (its address) lets `fstat` write into your variable. The facts come back in `info`; the return value only says whether the call worked.
 - **The path** must be a *C string* (the characters followed by a zero byte). `.c_str()` gives a `std::string` in that form.
 - **Sizes and offsets:** `pread` and `pwrite` take the `.data()` and `.size()` of a span (lesson 08). They return a `ssize_t` (*signed size type*: a count, or `-1`), and the offset is an `off_t` (*offset type*). Both are signed and `std::size_t` isn't, so converting between them is a `static_cast` (rule 9). `-Wsign-conversion` stops the build otherwise.
 - **Writing past the end** makes the file longer: 3 bytes written at offset 4096 of an empty file make it 4099 bytes long. The bytes in between read as zeros.

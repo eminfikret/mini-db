@@ -149,7 +149,7 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `pread` / `pwrite` | (POSIX) *positioned read / write*: move a number of bytes between memory and a given byte offset of a file | 11 |
 | `fsync` | (POSIX) *file synchronize*: waits until everything written to a file is on the disk | 11 |
 | OS cache | the OS's memory where written bytes wait before it writes them to the disk | 11 |
-| `fstat` / `struct stat` | (POSIX) *file status*: fills a `struct stat` with facts about a file; `st_size` = its size in bytes | 11 |
+| `fstat` / `struct stat` | (POSIX) *file status*: `fstat` fills a `struct stat`, which you pass by address, with facts about an open file. Its members start with `st_`; `st_size` is the file's size in bytes, `st_mode` its kind and permissions | 11 |
 | `ssize_t` / `off_t` | (POSIX) *signed size type* (a count, or `-1`) / *offset type* (a byte position in a file); both signed | 11 |
 | `errno` | *error number*: where the OS stores why the last call failed (`EISDIR` = is a directory) | 11 |
 | destructor | `~Name()`: a member function that runs by itself when an object's lifetime ends, also when an exception leaves the block | 12 |
