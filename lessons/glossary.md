@@ -135,6 +135,8 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `std::system_error` | the standard exception for a failed system call: error number + category + your text (`<system_error>`) | 11 |
 | `std::generic_category()` | tells a `std::system_error` that its number is an `errno` value, so it can add the OS's reason to `what()` | 11 |
 | uncaught exception | an exception nobody catches: the program is stopped (abort, exit code 134) with the library's message | 11 |
+| derives from | is a kind of: `std::system_error` derives from `std::runtime_error`, so a `catch` or `EXPECT_THROW` for `std::runtime_error` also takes a `std::system_error` | 11 |
+| temporary | an object with no name, built inside a statement (`Ticket{-5}`) and destroyed at the end of it | 11 |
 | `::name` | a name from the global namespace (not inside any namespace), e.g. `::close`, not a member called `close` | 11 |
 | global namespace | the names that aren't inside any namespace, like every POSIX function | 11 |
 | POSIX | *Portable Operating System Interface*: the standard functions macOS and Linux give programs for files and more | 11 |

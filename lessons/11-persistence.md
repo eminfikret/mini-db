@@ -680,7 +680,45 @@ Any of these: SQLite numbers its pages from 1, not 0; its first page starts with
 ## Q&A
 Questions asked while building this lesson.
 
-_Added as they come up._
+**What is the *Type* in `EXPECT_THROW(statement, Type)`?**
+The class name of the exception you expect: the name that would go inside `catch (const Type&)`. `EXPECT_THROW` runs the statement inside a `try` and judges what came out. An example outside this project:
+```cpp
+void check_age(int age) {
+    if (age < 0) {
+        throw std::invalid_argument{"age can't be negative"};   // <stdexcept>
+    }
+}
+
+TEST(Age, NegativeAgeThrows) {
+    EXPECT_THROW(check_age(-1), std::invalid_argument);
+}
+```
+
+| The statement… | The test… | GoogleTest prints |
+|---|---|---|
+| throws `std::invalid_argument` | passes | — |
+| throws another type (the test expected `std::out_of_range`) | fails | `Actual: it throws std::invalid_argument with description "age can't be negative".` |
+| throws nothing (`check_age(30)`) | fails | `Actual: it throws nothing.` |
+
+A type that is a **kind of** the expected one also passes. `std::system_error` is a kind of `std::runtime_error` (it *derives from* it), so `EXPECT_THROW(…, std::runtime_error)` also accepts a thrown `std::system_error`. Not the other way round: expecting `std::system_error` fails when the code throws a plain `std::runtime_error`. (more: [cppreference: the standard exception types](https://en.cppreference.com/w/cpp/error/exception))
+
+**Can the statement build an object, so its constructor is what throws?**
+Yes. Writing the class name and its arguments in braces builds a **temporary**: an object with no name, destroyed at the end of the statement. (When the constructor throws, the object never finishes being built.) No name is needed, because the test only asks whether building it throws.
+```cpp
+class Ticket {
+  public:
+    explicit Ticket(int price) {
+        if (price < 0) {
+            throw std::invalid_argument{"price can't be negative"};
+        }
+    }
+};
+
+TEST(Ticket, NegativePriceThrows) {
+    EXPECT_THROW(Ticket{-5}, std::invalid_argument);
+}
+```
+With two arguments, the comma between them isn't inside `( )`, so the macro splits there. For a class `Seat` whose constructor takes a row and a number, `EXPECT_THROW(Seat{-1, 2}, std::invalid_argument)` stops the build with `too many arguments provided to function-like macro invocation`. `EXPECT_THROW((Seat{-1, 2}), std::invalid_argument)` builds. A comma inside a function call's own `( )`, as in `check(Seat{-1, 2})`, is already safe.
 
 ## Compare with the reference code
 ```sh
