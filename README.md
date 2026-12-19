@@ -1,17 +1,8 @@
 # mini-db
 
-A small SQLite-style database built from scratch in modern C++ (C++20), **one lesson at a time**.
-
-This repo is a curriculum. Every stage of the database has its own lesson. A lesson explains only the concepts that stage needs, lists what to build and how to check it works, and links to sources for going deeper. You can learn C++ and database internals together by following the lessons in order.
-
-**Who it's for:** anyone, even if C++ is your first programming language. No prior knowledge of C++ or databases needed. Each lesson explains exactly what that stage uses, in compressed form, and ends with self-check questions.
+A small SQLite-style database built from scratch in modern C++ (C++20).
 
 > Built while learning. It's not production-ready and doesn't try to compete with SQLite.
-
-## How to use this repo
-1. Read a lesson in [`lessons/`](lessons/).
-2. Build that stage yourself, without peeking.
-3. Compare with the code at that lesson's git tag: `git checkout lesson-01-repl`.
 
 ## Build and run
 Requirements: macOS or Linux (on Windows, use WSL), a C++20 compiler (Clang or GCC), CMake ≥ 3.20, Ninja (optional).
@@ -38,67 +29,21 @@ ctest --test-dir build-asan --output-on-failure
 ## Goal
 Build, in C++20, a single-file database that stores rows in an on-disk B+tree and answers `INSERT` and `SELECT … WHERE` through a hand-written parser, to learn modern C++ (classes, ownership and RAII, project structure, testing) and how a database stores and finds data.
 
-## Lessons
-Each lesson adds **one database idea and at most three new C++ ideas**, and starts by showing the problem the new idea solves. Finished lessons are tagged `lesson-NN-<name>` (e.g. `lesson-01-repl`). Terms are collected in the [glossary](lessons/glossary.md).
+## Roadmap
+Five releases, each tagged (`v0.1` … `v1.0`) and each a natural place to stop.
 
-When a lesson uses a data structure or algorithm, an optional **DSA corner** (data structures and algorithms) at its end explains it, gives the cost of its operations, and links 1–3 focused resources. You don't need it to finish the lesson.
+| Release | What it adds | Status |
+|---|---|---|
+| v0.1: a tested in-memory database | a REPL with meta-commands; `insert` and `select` on a fixed `users` table (`id`, `username`, `email`) with input checks; unit tests and golden transcripts, also under sanitizers | ✅ released |
+| v0.2: data survives a restart | rows serialized into 4 KB pages; the table is stored in a file and saved on every exit; a pager with a page cache; a cursor | in progress |
+| v0.3: a B+tree with two levels | leaf nodes with sorted keys; duplicate primary keys rejected; leaf splits with a new root; search from the root; scans across leaves | planned |
+| v0.4: a tree of any height | parent updates and internal splits | planned |
+| v1.0: it speaks SQL | a tokenizer, a recursive-descent parser, `WHERE` predicates and an iterator-model executor | planned |
 
-Every lesson ends with a **Clean up** section: with the new tools, the earlier code is tidied up without changing what it does, following the [clean-code rules](lessons/clean-code.md).
-
-The 26 lessons ship as **5 releases**. Each release is tagged (`v0.1` … `v1.0`) and is a natural place to stop.
-
-### v0.1: a tested in-memory database
-| # | Lesson | Database idea | New C++ |
-|---|---|---|---|
-| 01 | [REPL + CMake](lessons/01-repl-and-cmake.md) | the REPL (Read–Eval–Print Loop) is how you talk to a database | `std::string`, `std::getline`, `main`, CMake |
-| 02 | [Meta-commands](lessons/02-meta-commands.md) | commands for the program vs requests about data | functions, `enum class`, `switch` |
-| 03 | [Statements](lessons/03-statements.md) | parse once, execute later | `struct`, `{}` initialization, `std::optional` |
-| 04 | [Rows](lessons/04-rows.md) | a fixed schema; validating input | fixed-width integers, string streams, `[[nodiscard]]` · clean-up: `constexpr`, `std::numeric_limits`, `static_cast` |
-| 05 | [In-memory table](lessons/05-in-memory-table.md) | append-only table; `select` = full scan | `std::vector`, references, range-`for` |
-| 06 | [Library and modules](lessons/06-library-and-modules.md) | layers that only talk to the layer below | headers vs sources, include guards, namespaces (named and unnamed) |
-| 07 | [Tests](lessons/07-tests.md) | golden transcripts, edge cases | GoogleTest, CTest, sanitizers |
-
-### v0.2: data survives a restart
-| # | Lesson | Database idea | New C++ |
-|---|---|---|---|
-| 08 | [Row serialization](lessons/08-row-serialization.md) | on-disk row format | `std::byte`, `std::span`, `std::memcpy` |
-| 09 | [Pages](lessons/09-pages.md) | the page is the unit of disk I/O | `static_assert`, type aliases, `std::array` with `constexpr` sizes |
-| 10 | [Table as a class](lessons/10-table-class.md) | storage invariants | `class`, `private`, constructors, `const` member functions, `assert` |
-| 11 | [Persistence](lessons/11-persistence.md) | page N lives at byte N × 4096 | `argc`/`argv`, file descriptors, exceptions |
-| 12 | [Save on every exit](lessons/12-save-on-every-exit.md) | flush before close, on every path | destructors, RAII, `noexcept` |
-| 13 | One owner per file | a resource has exactly one owner | move-only types, `std::move`, rule of five |
-| 14 | Pager | page cache, cache miss, dirty page | `std::unique_ptr`, rule of zero |
-| 15 | Cursor | a position in a table | pointers, `nullptr` |
-
-### v0.3: a B+tree with two levels
-| # | Lesson | Database idea | New C++ |
-|---|---|---|---|
-| 16 | Leaf node | B-tree vs B+tree, node = page | bit shifts and masks, a view class over bytes |
-| 17 | Sorted keys | binary search, duplicate keys | `std::memmove`, lambdas |
-| 18 | Leaf split | split, new root, internal node format | recursion, an `assert`-based tree checker |
-| 19 | Search | descend from the root | `std::map`, `<random>` |
-| 20 | Scan across leaves | next-leaf pointer, range scan | operator overloading, `begin()`/`end()` |
-
-### v0.4: a tree of any height
-| # | Lesson | Database idea | New C++ |
-|---|---|---|---|
-| 21 | Parent update | separator keys | — (database-only lesson) |
-| 22 | Internal split | the tree grows taller | — (database-only lesson) |
-
-### v1.0: it speaks SQL
-| # | Lesson | Database idea | New C++ |
-|---|---|---|---|
-| 23 | Tokenizer | lexical analysis | `std::string_view`, lifetimes, dangling |
-| 24 | Parser | grammar, recursive descent, AST (Abstract Syntax Tree) | `std::variant`, `std::visit`, custom exceptions |
-| 25 | WHERE | predicates, operator precedence | recursive types with `std::unique_ptr` |
-| 26 | Executor | iterator ("Volcano") model, point lookup by id | abstract classes, `virtual`, `override` |
-
-**At v1.0 you can use:** `INSERT INTO users VALUES (…)` and `SELECT … FROM users WHERE …`, on one table (`id`, `username`, `email`) stored in a B+tree on disk.
-
-**Each release ends with:** all tests green, a short release note, and the release tag. At v1.0, the same queries are also compared against the real `sqlite3`.
+**At v1.0 you can use:** `INSERT INTO users VALUES (…)` and `SELECT … FROM users WHERE …`, on one table stored in a B+tree on disk. The same queries are compared against the real `sqlite3`.
 
 ## Maybe later (after v1.0)
-**Why v1.0 has one fixed table:** a database has two halves, the storage engine (bytes, pages, the pager, the B+tree) and the schema layer (`CREATE TABLE`, types, a catalog). v1.0 spends its lessons on the storage engine, the half that's hardest to learn elsewhere. A fixed `users` table keeps every lesson on that. Its constraints are still real: column limits are checked on insert (lesson 04), and the B+tree rejects a duplicate primary key (lesson 17). The schema layer comes first after v1.0, and the catalog is then stored in a B+tree too, reusing everything built so far.
+**Why v1.0 has one fixed table:** a database has two halves, the storage engine (bytes, pages, the pager, the B+tree) and the schema layer (`CREATE TABLE`, types, a catalog). v1.0 spends its effort on the storage engine, the half that's hardest to learn elsewhere. A fixed `users` table keeps the focus there. Its constraints are still real: column limits are checked on insert, and the B+tree rejects a duplicate primary key. The schema layer comes first after v1.0, and the catalog is then stored in a B+tree too, reusing everything built so far.
 
 Each one would be its own small v1.x release, in this order:
 1. `CREATE TABLE` + catalog (several tables)
@@ -109,7 +54,7 @@ Each one would be its own small v1.x release, in this order:
 6. `DROP TABLE` + free-page list
 7. Secondary index
 8. Writing a function template
-9. C++23 upgrade + refactoring lessons: move the project to C++23, replace the outcome enum + result struct with `std::expected` (a statement *or* an error, never both), and refactor the whole codebase against the [clean-code rules](lessons/clean-code.md)
+9. C++23 upgrade + refactoring: move the project to C++23, replace the outcome enum + result struct with `std::expected` (a statement *or* an error, never both), and refactor the whole codebase
 10. CI with clang-format and clang-tidy
 11. Diagnostic logging: log levels, `std::format`, and where a database logs (pager, splits, slow statements). Not the same as the crash-safety journal in item 3
 
