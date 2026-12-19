@@ -129,6 +129,7 @@ Every term the lessons define, in one place. The number is the lesson where it f
 | `std::cerr` | *character error*: the standard error stream, for error messages; `>` and `\|` don't take it, and it's never held back | 11 |
 | exception | a failure carried up past every caller until a `catch` takes it | 11 |
 | `throw` | starts an exception: the function stops at once, and so do its callers, until one catches it | 11 |
+| `[[noreturn]]` | *no return*: "this function never returns normally; it always throws (or ends the program)" | 11 |
 | `try` / `catch` | runs a block / takes an exception thrown anywhere inside that block, if the type fits | 11 |
 | `std::exception` | the most general standard exception; every one has `.what()`, its message | 11 |
 | `std::runtime_error` | the standard exception for an error found while the program runs (`<stdexcept>`) | 11 |

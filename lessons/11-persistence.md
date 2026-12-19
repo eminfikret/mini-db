@@ -132,6 +132,7 @@ void make_album() {
 }
 ```
 - **`throw`** stops the function right there. Its caller stops too, and that one's caller, and so on, until a `catch` takes the exception (Step 4). Nothing after a `throw` runs.
+- **`[[noreturn]]`** (*no return*), written before a function's return type like `[[nodiscard]]`, promises that the function never returns normally: it always throws (or ends the program). *Why:* the reader and the compiler both know nothing after the call runs, so code that ends with the call needs no `return` after it. The compiler usually warns if a path could return after all (clang: `function declared 'noreturn' should not return`); if it does return, the behavior is undefined. (more: [cppreference: noreturn](https://en.cppreference.com/w/cpp/language/attributes/noreturn))
 - **`std::system_error`** (`<system_error>`) is the standard exception for a failed system call. It gets three things: the error number, `std::generic_category()` (which says "this number is an `errno` value", so the exception can look up the reason's text), and your text, naming what failed.
 - **`std::runtime_error`** (`<stdexcept>`, *an error found while the program runs*) is the standard exception for any other environment failure. It gets only your text.
 - **`.what()`** is the message every exception has. For a `system_error` it's your text, then `: `, then the OS's reason: `cannot create 'photos': File exists`.
@@ -175,7 +176,7 @@ void make_album() {
 - **`size` and `read_at` are `const`:** they don't change the `File` object, whose descriptor stays the same (rule 19).
 - **Known simplifications,** fixed in the next two lessons: a `File` that's never closed keeps its descriptor until the program ends, also when an exception skips the `close` (lesson 12 closes it automatically). And a `File` can be copied, so two copies could close the same descriptor (lesson 13 forbids the copy).
 
-**Left to you:** the other exceptions' messages (each names what failed), and the file names in the tests. The six checks that throw `std::system_error` look alike, so a small helper for them in `file.cpp`'s unnamed namespace is worth it (rule 12): it gets the saved error number and the message, and throws. Its name is yours too.
+**Left to you:** the other exceptions' messages (each names what failed), and the file names in the tests. The six checks that throw `std::system_error` look alike, so a small helper for them in `file.cpp`'s unnamed namespace is worth it (rule 12): it gets the saved error number and the message, and throws, so it's marked `[[noreturn]]` ([exceptions](#know-exceptions)). Its name is yours too.
 
 **1a. The tests come first**
 
