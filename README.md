@@ -10,8 +10,9 @@ Requirements: macOS or Linux (on Windows, use WSL), a C++20 compiler (Clang or G
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
-./build/mini-db
+./build/mini-db my.db
 ```
+The database lives in that one file, which is created if it doesn't exist. Rows are saved when you leave with `.exit`.
 
 Run the tests (GoogleTest unit tests and golden transcripts):
 ```sh
