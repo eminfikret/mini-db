@@ -2,7 +2,11 @@
 #include "minidb/statement.hpp"
 #include "minidb/table.hpp"
 
+#include <cstddef>
+#include <exception>
 #include <iostream>
+#include <span>
+#include <stdexcept>
 #include <string>
 
 namespace {
@@ -17,10 +21,9 @@ void run_statement(minidb::Table& table, const minidb::Statement& statement) {
             break;
     }
 }
-} // namespace
 
-int main() {
-    minidb::Table table{minidb::max_pages};
+void run_session(const std::string& file_path) {
+    minidb::Table table{file_path, minidb::max_pages};
 
     const std::string prompt = "db > ";
     std::cout << prompt;
@@ -32,7 +35,8 @@ int main() {
 
             switch (result) {
                 case minidb::MetaCommandResult::Exit:
-                    return 0;
+                    table.close();
+                    return;
                 case minidb::MetaCommandResult::Unrecognized:
                     std::cout << "Unrecognized command '" << line << "'." << '\n';
                     break;
@@ -60,6 +64,25 @@ int main() {
         }
 
         std::cout << prompt;
+    }
+}
+} // namespace
+
+int main(int argc, char* argv[]) {
+    const std::span<char*> words{argv, static_cast<std::size_t>(argc)};
+
+    if (words.size() != 2) {
+        std::cerr << "Usage: mini-db <database file>" << '\n';
+        return 1;
+    }
+
+    const std::string file_path{words[1]};
+
+    try {
+        run_session(file_path);
+    } catch (const std::exception& error) {
+        std::cerr << "Error: " << error.what() << '\n';
+        return 1;
     }
 
     return 0;
